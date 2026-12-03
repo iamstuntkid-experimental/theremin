@@ -3,302 +3,301 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Wave Mk.VI — Hand-Tracked Theremin</title>
+<title>Ætherwave — Frequency Lab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Poiret+One&family=Jost:wght@300;400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500&family=Jost:wght@300;400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bakelite: #0e0d0d;
-    --panel: #161515;
-    --panel-edge: #232121;
-    --tube-amber: #ff2020;
-    --tube-hot: #ff6b5e;
-    --cream: #f5f2ee;
-    --cream-dim: #8f8b86;
-    --copper: #b3271f;
-    --shadow: rgba(0,0,0,.5);
+    --ink: #111111;
+    --ink-deep: #080808;
+    --panel: #1a1a1a;
+    --panel-edge: #2c2c2c;
+    --brass: #cfcfcf;
+    --brass-dim: #7a7a7a;
+    --glow: #ff2020;
+    --glow-dim: #8a1010;
+    --cream: #f2f2f0;
+    --cream-dim: #999999;
+    --caution: #ff2020;
+    --shadow: rgba(0,0,0,.55);
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { height: 100%; }
   body {
-    background: radial-gradient(120% 90% at 50% 0%, #1b1a1a 0%, var(--bakelite) 55%, #060606 100%);
+    background: radial-gradient(130% 100% at 50% 0%, #1a1a1a 0%, var(--ink) 55%, var(--ink-deep) 100%);
     color: var(--cream);
     font-family: 'Jost', sans-serif;
     font-weight: 300;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    padding: 16px;
+    justify-content: flex-start;
+    padding: 24px 16px 48px;
     min-height: 100%;
   }
 
   .cabinet {
-    width: min(800px, 100%);
-    background: linear-gradient(180deg, var(--panel-edge), var(--panel) 12%, #121111 100%);
-    border: 1px solid #2e2c2b;
-    border-radius: 14px;
-    box-shadow: 0 18px 50px var(--shadow), inset 0 1px 0 rgba(255,255,255,.06);
-    padding: 18px;
+    width: min(460px, 100%);
+    background: linear-gradient(180deg, var(--panel-edge), var(--panel) 10%, #151515 100%);
+    border: 1px solid #2c2c2c;
+    border-radius: 16px;
+    box-shadow: 0 18px 50px var(--shadow), inset 0 1px 0 rgba(255,255,255,.05);
+    padding: 16px;
   }
 
   .stage {
     position: relative;
-    border-radius: 8px;
+    border-radius: 10px;
     overflow: hidden;
     background: #050505;
-    border: 1px solid #3a3736;
-    aspect-ratio: 4 / 3;
-    cursor: crosshair;
+    border: 1px solid var(--brass-dim);
+    cursor: default;
   }
-  video, #overlay {
+  .stage.ar-916 { aspect-ratio: 9 / 16; }
+  .stage.ar-11  { aspect-ratio: 1 / 1; }
+  .stage.ar-169 { aspect-ratio: 16 / 9; }
+
+  /* corner brackets — the one bit of "instrument bezel" ornament */
+  .bracket-tl, .bracket-tr, .bracket-bl, .bracket-br {
+    position: absolute; width: 16px; height: 16px;
+    z-index: 5; pointer-events: none; opacity: .55;
+  }
+  .bracket-tl { top: 8px; left: 8px; border-top: 1px solid var(--brass); border-left: 1px solid var(--brass); }
+  .bracket-tr { top: 8px; right: 8px; border-top: 1px solid var(--brass); border-right: 1px solid var(--brass); }
+  .bracket-bl { bottom: 8px; left: 8px; border-bottom: 1px solid var(--brass); border-left: 1px solid var(--brass); }
+  .bracket-br { bottom: 8px; right: 8px; border-bottom: 1px solid var(--brass); border-right: 1px solid var(--brass); }
+
+  video, #viz {
     position: absolute; inset: 0;
     width: 100%; height: 100%;
     object-fit: cover;
   }
-  video { transform: scaleX(-1); }
+  video { transform: scaleX(-1); background: #000; transition: opacity .3s; }
+  video.hidden-cam { opacity: 0; }
   #fx {
     position: absolute; inset: 0;
     width: 100%; height: 100%;
     transform: scaleX(-1);
-    display: none;
-    background: #000;
+    z-index: 1; display: none; background: #000;
   }
+  #viz { z-index: 2; }
 
   .stage .veil {
     position: absolute; inset: 0;
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
     gap: 14px;
-    background: rgba(13,9,6,.85);
-    text-align: center; padding: 24px;
+    background: rgba(10,10,10,.9);
+    text-align: center; padding: 26px;
     transition: opacity .5s;
-    z-index: 2;
+    z-index: 6;
   }
   .veil.hidden { opacity: 0; pointer-events: none; }
-  .veil p { color: var(--cream-dim); max-width: 52ch; font-size: 15px; line-height: 1.5; }
+  .veil p { color: var(--cream-dim); max-width: 30ch; font-size: 14px; line-height: 1.6; }
   .veil b { color: var(--cream); font-weight: 500; }
+  .veil .veil-title { font-family: 'Fraunces', serif; font-size: 22px; font-weight: 400; color: var(--glow); }
 
   button.power {
     font-family: 'IBM Plex Mono', monospace;
-    font-size: 13px;
-    letter-spacing: .2em;
+    font-size: 12px;
+    letter-spacing: .18em;
     text-transform: uppercase;
-    color: var(--bakelite);
-    background: var(--tube-amber);
+    color: var(--ink-deep);
+    background: var(--glow);
     border: none;
-    padding: 14px 30px;
+    padding: 13px 28px;
     border-radius: 999px;
     cursor: pointer;
-    box-shadow: 0 0 24px rgba(255,32,32,.45), 0 4px 10px rgba(0,0,0,.5);
+    box-shadow: 0 0 22px rgba(255,32,32,.4), 0 4px 10px rgba(0,0,0,.5);
     transition: transform .15s, box-shadow .3s;
   }
-  button.power:hover { transform: translateY(-1px); box-shadow: 0 0 34px rgba(255,32,32,.65), 0 6px 12px rgba(0,0,0,.5); }
-  button.power:focus-visible { outline: 2px solid var(--tube-hot); outline-offset: 3px; }
-  button.power:disabled { opacity: .5; cursor: wait; }
+  button.power:hover { transform: translateY(-1px); box-shadow: 0 0 30px rgba(255,32,32,.6), 0 6px 12px rgba(0,0,0,.5); }
+  button.power:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
 
   #statusNote {
     position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
-    background: rgba(13,9,6,.85); border: 1px solid #3a3736; border-radius: 6px;
-    padding: 6px 14px; font-family: 'IBM Plex Mono', monospace; font-size: 11px;
-    letter-spacing: .1em; color: var(--cream); z-index: 3; white-space: nowrap;
+    background: rgba(10,10,10,.88); border: 1px solid var(--brass-dim); border-radius: 6px;
+    padding: 6px 14px; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px;
+    letter-spacing: .1em; color: var(--cream); z-index: 7; white-space: nowrap;
     display: none;
   }
-  .fs-btn {
-    position: absolute; top: 10px; right: 10px; z-index: 4;
-    width: 34px; height: 34px;
-    display: flex; align-items: center; justify-content: center;
-    background: rgba(10,10,10,.65);
-    border: 1px solid #3a3736; border-radius: 6px;
-    color: var(--tube-amber); font-size: 16px; line-height: 1;
-    cursor: pointer;
-    transition: background .15s;
+  .hud-corner {
+    position: absolute; bottom: 10px; z-index: 5;
+    background: rgba(10,10,10,.82); border: 1px solid var(--panel-edge);
+    border-radius: 6px; padding: 7px 10px;
+    font-family: 'IBM Plex Mono', monospace; font-size: 10px; line-height: 1.7;
+    letter-spacing: .03em; color: var(--cream); pointer-events: none;
+    opacity: 0; transition: opacity .35s ease;
   }
-  .fs-btn:hover { background: rgba(10,10,10,.85); }
-  .fs-btn:focus-visible { outline: 2px solid var(--tube-hot); outline-offset: 2px; }
+  .hud-corner.show { opacity: 1; }
+  #guidanceHud { left: 10px; }
+  #guidanceHud .hud-dim { color: var(--cream-dim); }
+  .fs-btn {
+    position: absolute; top: 10px; right: 10px; z-index: 5;
+    width: 30px; height: 30px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(10,10,10,.7);
+    border: 1px solid var(--brass-dim); border-radius: 6px;
+    color: var(--glow); font-size: 15px; line-height: 1;
+    cursor: pointer; opacity: 0; pointer-events: none;
+    transition: opacity .2s ease;
+  }
+  .stage:hover .fs-btn, .fs-btn:focus-visible { opacity: 1; pointer-events: auto; }
+  .fs-btn:hover { background: rgba(10,10,10,.9); }
+  .fs-btn:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 
   .readouts {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 12px;
-    margin-top: 16px;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 14px;
   }
-  .dial.scopebox { grid-column: 1 / -1; }
   .dial {
-    background: #0a0a0a;
-    border: 1px solid #2e2c2b;
+    background: #0e0e0e;
+    border: 1px solid var(--panel-edge);
     border-radius: 8px;
-    padding: 10px 14px;
+    padding: 9px 12px;
   }
   .dial .label {
     font-family: 'IBM Plex Mono', monospace;
-    font-size: 10px;
-    letter-spacing: .25em;
+    font-size: 9.5px;
+    letter-spacing: .2em;
     text-transform: uppercase;
-    color: var(--copper);
+    color: var(--brass);
   }
   .dial .value {
     font-family: 'IBM Plex Mono', monospace;
-    font-size: 22px;
-    color: var(--tube-amber);
-    text-shadow: 0 0 12px rgba(255,32,32,.5);
-    margin-top: 2px;
-    min-height: 28px;
+    font-size: 15px;
+    color: var(--glow);
+    margin-top: 3px;
+    min-height: 19px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .dial .value small { font-size: 12px; color: var(--cream-dim); }
-  .dial .value.hands { font-size: 14px; line-height: 28px; }
-  .hand-dots { display: inline-flex; gap: 6px; margin-right: 8px; vertical-align: middle; }
-  .hand-dots .dot {
-    width: 10px; height: 10px; border-radius: 50%;
-    background: #0a0a0a;
-    border: 2px solid var(--tube-amber);
-    display: inline-block;
-  }
-  .hand-dots .dot.filled { background: var(--tube-amber); }
-  #scope { width: 100%; height: 72px; display: block; }
-
   .tabbar {
     display: flex;
     gap: 4px;
-    margin-top: 18px;
-    border-bottom: 1px solid #262424;
+    margin-top: 16px;
+    border-bottom: 1px solid var(--panel-edge);
+    overflow-x: auto;
   }
   .tab-btn {
     font-family: 'IBM Plex Mono', monospace;
-    font-size: 11px;
-    letter-spacing: .15em;
+    font-size: 10.5px;
+    letter-spacing: .13em;
     text-transform: uppercase;
     background: transparent;
     color: var(--cream-dim);
     border: none;
     border-bottom: 2px solid transparent;
-    padding: 9px 16px 10px;
+    padding: 9px 13px 10px;
     margin-bottom: -1px;
     cursor: pointer;
-    transition: color .15s, border-color .15s;
+    white-space: nowrap;
   }
   .tab-btn:hover { color: var(--cream); }
-  .tab-btn.active { color: var(--tube-amber); border-bottom-color: var(--tube-amber); }
-  .tab-btn:focus-visible { outline: 2px solid var(--tube-hot); outline-offset: 2px; }
+  .tab-btn.active { color: var(--glow); border-bottom-color: var(--glow); }
+  .tab-btn:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 
-  .tab-panel {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px 22px;
-    align-items: center;
-    justify-content: flex-start;
-    padding: 14px 4px 4px;
-  }
+  .tab-panel { padding: 14px 2px 4px; }
   .tab-panel[hidden] { display: none; }
-  .tab-panel .full-row { flex-basis: 100%; }
+
+  .preset-divider {
+    height: 1px; background: var(--panel-edge);
+    margin: 4px 0 16px;
+  }
+  .preset-section + .preset-section { margin-top: 18px; }
+  .preset-section-heading {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px; letter-spacing: .18em; text-transform: uppercase;
+    color: var(--brass); margin-bottom: 8px;
+  }
+
+  .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .preset-card {
+    text-align: left;
+    background: #0e0e0e; border: 1px solid var(--panel-edge); border-radius: 8px;
+    padding: 10px 11px; cursor: pointer;
+    font-family: 'Jost', sans-serif; color: var(--cream);
+  }
+  .preset-card:hover { border-color: var(--brass-dim); }
+  .preset-card.active { border-color: var(--glow); box-shadow: 0 0 0 1px var(--glow) inset; }
+  .preset-card .pc-label { font-size: 13px; font-weight: 400; }
+  .preset-card .pc-meta {
+    font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: .06em;
+    color: var(--cream-dim); margin-top: 3px; text-transform: uppercase;
+  }
+
   .control {
     display: flex; align-items: center; gap: 8px;
     font-family: 'IBM Plex Mono', monospace;
-    font-size: 11px;
-    letter-spacing: .15em;
+    font-size: 10.5px;
+    letter-spacing: .12em;
     text-transform: uppercase;
     color: var(--cream-dim);
+    margin-bottom: 12px;
   }
-  input[type=file] {
+  .control.full-row { flex-wrap: wrap; }
+  .toggle-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .toggle-row .toggle { text-transform: uppercase; letter-spacing: .08em; }
+  select, .toggle, .text-input {
     font-family: 'IBM Plex Mono', monospace;
     font-size: 11px;
-    color: var(--cream-dim);
-    max-width: 180px;
-  }
-  input[type=file]::file-selector-button {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 11px;
-    background: #0a0a0a;
-    color: var(--tube-amber);
-    border: 1px solid #3a3736;
+    background: #0e0e0e;
+    color: var(--glow);
+    border: 1px solid var(--panel-edge);
     border-radius: 6px;
-    padding: 6px 10px;
-    cursor: pointer;
-    margin-right: 8px;
-  }
-  select, .toggle {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 12px;
-    background: #0a0a0a;
-    color: var(--tube-amber);
-    border: 1px solid #3a3736;
-    border-radius: 6px;
-    padding: 6px 10px;
+    padding: 6px 9px;
     cursor: pointer;
   }
+  .text-input { cursor: text; width: 150px; }
+  .text-input::placeholder { color: var(--cream-dim); }
   .toggle[aria-pressed="true"] {
-    background: var(--tube-amber);
-    color: var(--bakelite);
-    box-shadow: 0 0 14px rgba(255,32,32,.4);
+    background: var(--glow);
+    color: var(--ink-deep);
   }
-  select:focus-visible, .toggle:focus-visible, input[type=range]:focus-visible { outline: 2px solid var(--tube-hot); outline-offset: 2px; }
+  select:focus-visible, .toggle:focus-visible, input[type=range]:focus-visible, .text-input:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+
+  .lens-controls[hidden] { display: none; }
 
   input[type=range] {
     -webkit-appearance: none;
-    width: 130px; height: 10px;
-    background: #3a3736;
+    width: 120px; height: 8px;
+    background: var(--panel-edge);
     border-radius: 3px;
     cursor: pointer;
   }
   input[type=range]::-webkit-slider-thumb {
     -webkit-appearance: none;
     width: 8px; height: 10px; border-radius: 2px;
-    background: linear-gradient(180deg, var(--tube-hot), var(--tube-amber));
-    border: 1px solid #8f1d16;
-    box-shadow: 0 0 8px rgba(255,32,32,.6);
+    background: linear-gradient(180deg, var(--glow), var(--glow-dim));
+    border: 1px solid var(--glow-dim);
   }
-  input[type=range]::-moz-range-track {
-    width: 130px; height: 10px;
-    background: #3a3736;
-    border-radius: 3px;
-  }
+  input[type=range]::-moz-range-track { width: 120px; height: 8px; background: var(--panel-edge); border-radius: 3px; }
   input[type=range]::-moz-range-thumb {
-    width: 8px; height: 10px; border-radius: 2px; border: 1px solid #8f1d16;
-    background: linear-gradient(180deg, var(--tube-hot), var(--tube-amber));
-    box-shadow: 0 0 8px rgba(255,32,32,.6);
+    width: 8px; height: 10px; border-radius: 2px; border: 1px solid var(--glow-dim);
+    background: linear-gradient(180deg, var(--glow), var(--glow-dim));
   }
-  .control output {
-    color: var(--tube-amber);
-    min-width: 4ch;
-    text-align: right;
-  }
+  .control output { color: var(--glow); min-width: 4.5ch; text-align: right; }
 
   .transport {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 14px 22px;
-    align-items: center;
-    justify-content: flex-start;
-    margin-top: 14px;
-    padding-top: 14px;
-    border-top: 1px solid #262424;
+    display: flex; flex-wrap: wrap; gap: 10px 16px;
+    align-items: center; margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid var(--panel-edge);
   }
-  .transport-group.midi-group { margin-left: auto; }
   .transport-group {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 11px;
-    letter-spacing: .1em;
-    color: var(--cream-dim);
+    display: flex; align-items: center; gap: 7px;
+    font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: var(--cream-dim);
   }
   .transport button {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 11px;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-    background: #0a0a0a;
-    color: var(--tube-amber);
-    border: 1px solid #3a3736;
-    border-radius: 6px;
-    padding: 7px 12px;
-    cursor: pointer;
+    font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: .1em;
+    text-transform: uppercase; background: #0e0e0e; color: var(--glow);
+    border: 1px solid var(--panel-edge); border-radius: 6px; padding: 7px 11px; cursor: pointer;
   }
   .transport button:disabled { opacity: .35; cursor: not-allowed; }
   .transport button.active-rec {
-    background: var(--tube-amber);
-    color: #0a0a0a;
+    background: var(--caution); color: var(--ink-deep);
     animation: pulseRec 1.1s ease-in-out infinite;
   }
   @keyframes pulseRec {
@@ -306,1924 +305,1596 @@
     50%      { box-shadow: 0 0 16px rgba(255,32,32,.9); }
   }
   .dl-link {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 11px;
-    letter-spacing: .06em;
-    color: var(--tube-hot);
-    border: 1px solid var(--copper);
-    border-radius: 6px;
-    padding: 7px 12px;
-    text-decoration: none;
-    display: none;
+    font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: .05em;
+    color: var(--glow); border: 1px solid var(--glow-dim); border-radius: 6px;
+    padding: 7px 11px; text-decoration: none; display: none;
   }
-  .dl-link:hover { background: rgba(255,32,32,.15); }
+  .dl-link:hover { background: rgba(255,32,32,.12); }
 
+  .safety-note {
+    font-family: 'IBM Plex Mono', monospace; font-size: 9px; line-height: 1.6;
+    color: var(--cream-dim); opacity: .75; margin-top: 14px; letter-spacing: .02em;
+  }
+  .safety-note b { color: var(--caution); font-weight: 500; }
 
-  @media (prefers-reduced-motion: reduce) {
-    button.power, .veil { transition: none; }
-  }
-  @media (max-width: 620px) {
-    .readouts { grid-template-columns: 1fr 1fr; }
-    .dial.scopebox { grid-column: 1 / -1; }
-    .dial.handsbox { grid-column: 1 / -1; }
-  }
-  @media (orientation: portrait) and (max-width: 820px) {
-    .stage { aspect-ratio: 3 / 4; }
-  }
+  @media (prefers-reduced-motion: reduce) { button.power, .veil { transition: none; } }
 </style>
 </head>
 <body>
 
-
 <div class="cabinet">
-  <div class="stage" id="stage">
+  <div class="stage ar-916" id="stage">
+    <div class="bracket-tl"></div><div class="bracket-tr"></div>
+    <div class="bracket-bl"></div><div class="bracket-br"></div>
     <video id="video" autoplay playsinline muted></video>
     <canvas id="fx"></canvas>
-    <canvas id="overlay"></canvas>
+    <canvas id="viz"></canvas>
     <div id="statusNote"></div>
+    <div class="hud-corner" id="guidanceHud"></div>
     <button id="fullscreenBtn" class="fs-btn" title="Fullscreen" aria-label="Toggle fullscreen">⛶</button>
     <div class="veil" id="veil">
-      <p><b>Both hands need to be visible to play.</b> Your <b>right hand's height controls pitch</b> (up = higher), your <b>left hand's height controls volume</b> (up = louder) — side-to-side movement doesn't control anything on either hand. On your <b>right hand</b>, a <b>pinch or a closed fist mutes</b> for staccato phrasing. On your <b>left hand</b>, extended fingers set the harmony: fist or one finger = solo, two = third, three = triad, four = full choir. Vibrato is a simple on/off toggle in the Play tab.</p>
-      <button class="power" id="powerBtn">⏻ &nbsp;Open Channel</button>
-      <p id="veilNote" style="font-size:12px"></p>
+      <div class="veil-title">Frequency Lab</div>
+      <p>The orb is a scope trace of the sound itself — left channel across, right channel up. Pinch a <b>node</b> and pull to bend the waveform; pinch open space to slide <b>pitch</b> and <b>spin</b>. Hold <b>both hands open</b> to undo your bends. <b>Headphones recommended.</b></p>
+      <button class="power" id="beginBtn">⏻ &nbsp;Open Channel</button>
     </div>
   </div>
 
   <div class="readouts">
-    <div class="dial scopebox">
-      <div class="label">Oscilloscope</div>
-      <canvas id="scope"></canvas>
+    <div class="dial">
+      <div class="label">Shape</div>
+      <div class="value" id="shapeOut">Circle</div>
     </div>
     <div class="dial">
-      <div class="label">Pitch</div>
-      <div class="value" id="freqOut">— <small>Hz</small></div>
-    </div>
-    <div class="dial">
-      <div class="label">Note</div>
-      <div class="value" id="noteOut">—</div>
-    </div>
-    <div class="dial handsbox">
-      <div class="label">Hands</div>
-      <div class="value hands">
-        <span class="hand-dots"><span class="dot" id="handDot1"></span><span class="dot" id="handDot2"></span></span>
-        <span id="handsOut">—</span>
-      </div>
+      <div class="label">Spin</div>
+      <div class="value" id="spinReadout">0.2 Hz</div>
     </div>
   </div>
 
   <div class="tabbar" role="tablist">
-    <button class="tab-btn active" data-tab="play" role="tab" aria-selected="true">Play</button>
+    <button class="tab-btn active" data-tab="presets" role="tab" aria-selected="true">Presets</button>
     <button class="tab-btn" data-tab="display" role="tab" aria-selected="false">Display</button>
-    <button class="tab-btn" data-tab="sound" role="tab" aria-selected="false">Sound</button>
-    <button class="tab-btn" data-tab="looper" role="tab" aria-selected="false">Looper</button>
   </div>
 
-  <div class="tab-panel" id="panel-play" role="tabpanel">
-    <label class="control">Key
-      <select id="rootSel" aria-label="Key root note">
-        <option value="0">C</option><option value="1">C♯</option><option value="2">D</option>
-        <option value="3">D♯</option><option value="4">E</option><option value="5">F</option>
-        <option value="6">F♯</option><option value="7">G</option><option value="8">G♯</option>
-        <option value="9" selected>A</option><option value="10">A♯</option><option value="11">B</option>
+  <div class="tab-panel" id="panel-presets" role="tabpanel">
+    <label class="control">Pitch
+      <input type="range" id="pitchSlider" min="40" max="500" value="180" aria-label="Fundamental frequency">
+      <output id="pitchOut">180 Hz</output>
+    </label>
+    <label class="control">Spin
+      <input type="range" id="spinSlider" min="0" max="40" step="0.1" value="0.2" aria-label="Spin rate">
+      <output id="spinOut">0.2 Hz</output>
+    </label>
+    <label class="control">Pulse
+      <input type="range" id="pulseSlider" min="0" max="20" step="0.1" value="0" aria-label="Pulse rate">
+      <output id="pulseOut">off</output>
+    </label>
+    <label class="control">Depth
+      <input type="range" id="pulseDepthSlider" min="10" max="100" value="80" aria-label="Pulse depth">
+      <output id="pulseDepthOut">80%</output>
+    </label>
+    <label class="control full-row">Nodes
+      <select id="nodeCountSel" aria-label="Number of grab nodes">
+        <option value="6">6 — big targets</option>
+        <option value="8" selected>8 — balanced</option>
+        <option value="12">12 — fine detail</option>
       </select>
     </label>
-    <label class="control">Scale
-      <select id="scaleSel" aria-label="Scale">
-        <option value="major">Major</option>
-        <option value="minor">Minor</option>
-        <option value="pentMajor">Penta Maj</option>
-        <option value="pentMinor" selected>Penta Min</option>
-        <option value="blues">Blues</option>
-      </select>
-    </label>
-    <label class="control">Harmony
-      <select id="harmSel" aria-label="Harmony voices">
-        <option value="off" selected>Off</option>
-        <option value="third">Third</option>
-        <option value="triad">Triad</option>
-        <option value="choir">Choir</option>
-      </select>
-    </label>
-    <button class="toggle control" id="scaleBtn" aria-pressed="false">Snap: off</button>
-    <button class="toggle control" id="vibBtn" aria-pressed="true">Vibrato: on</button>
+    <div class="toggle-row">
+      <button class="toggle" id="resetShapeBtn" aria-pressed="false">Reset Warps</button>
+    </div>
+
+    <div class="preset-divider"></div>
+    <div id="presetSections"></div>
   </div>
 
   <div class="tab-panel" id="panel-display" role="tabpanel" hidden>
-    <label class="control">Lens
-      <select id="filterSel" aria-label="Video filter">
-        <option value="filmnoir" selected>Film Noir</option>
-        <option value="none">Subjective Reality</option>
-        <option value="glow">Haunt</option>
+    <div class="toggle-row">
+      <button class="toggle" id="camToggleBtn" aria-pressed="true">Camera</button>
+      <button class="toggle" id="spectrumToggleBtn" aria-pressed="true">Spectrum</button>
+      <button class="toggle" id="guidanceToggleBtn" aria-pressed="false">Guidance</button>
+      <button class="toggle" id="lowPowerToggleBtn" aria-pressed="false">Low Power</button>
+    </div>
+    <label class="control full-row">Lens
+      <select id="filterSel" aria-label="Video color lens">
+        <option value="none">None</option>
+        <option value="filmnoir">Noir</option>
         <option value="redblack">Crimson</option>
+        <option value="glow" selected>Haunt</option>
+        <option value="duotone">Duotone</option>
       </select>
     </label>
-    <label class="control">Overlay
-      <select id="overlaySel" aria-label="Video overlay effect">
-        <option value="none" selected>Off</option>
-        <option value="waveform">Waveform Ribbon</option>
-        <option value="waveformwhite">Waveform White</option>
-        <option value="lissajous">Orbital Red</option>
-        <option value="orbitalwhite">Orbital White</option>
-        <option value="veins">Veins</option>
+    <div class="lens-controls" data-lens="redblack" hidden>
+      <label class="control full-row">Tint Hue
+        <input type="range" id="crimsonHueSlider" min="0" max="360" value="0" aria-label="Crimson tint hue">
+        <output id="crimsonHueOut">0°</output>
+      </label>
+    </div>
+    <div class="lens-controls" data-lens="duotone" hidden>
+      <label class="control full-row">Shadow Hue
+        <input type="range" id="duoShadowHueSlider" min="0" max="360" value="210" aria-label="Duotone shadow hue">
+        <output id="duoShadowHueOut">210°</output>
+      </label>
+      <label class="control full-row">Highlight Hue
+        <input type="range" id="duoHighlightHueSlider" min="0" max="360" value="0" aria-label="Duotone highlight hue">
+        <output id="duoHighlightHueOut">0°</output>
+      </label>
+    </div>
+    <label class="control full-row">Trace Hue
+      <input type="range" id="overlayHueSlider" min="0" max="360" value="0" aria-label="Overlay tint hue">
+      <output id="overlayHueOut">0°</output>
+    </label>
+    <label class="control full-row">Trace Saturation
+      <input type="range" id="overlaySatSlider" min="0" max="100" value="100" aria-label="Overlay tint saturation">
+      <output id="overlaySatOut">100%</output>
+    </label>
+    <label class="control">Frame
+      <select id="aspectSel" aria-label="Recording aspect ratio">
+        <option value="ar-916" selected>9:16 (Reels/TikTok)</option>
+        <option value="ar-11">1:1 (Feed)</option>
+        <option value="ar-169">16:9 (YouTube)</option>
       </select>
     </label>
-    <button class="toggle control" id="handsToggleBtn" aria-pressed="false">Hands: off</button>
-    <button class="toggle control" id="guidesToggleBtn" aria-pressed="false">Guides: off</button>
-    <button class="toggle control" id="hudToggleBtn" aria-pressed="false">HUD: off</button>
     <label class="control full-row">Brightness
-      <input type="range" id="brightnessSlider" min="40" max="200" value="100" aria-label="Lens brightness">
+      <input type="range" id="brightnessSlider" min="40" max="200" value="100" aria-label="Camera brightness">
       <output id="brightnessOut">100%</output>
     </label>
     <label class="control">Contrast
-      <input type="range" id="contrastSlider" min="40" max="250" value="100" aria-label="Lens contrast">
+      <input type="range" id="contrastSlider" min="40" max="200" value="100" aria-label="Camera contrast">
       <output id="contrastOut">100%</output>
     </label>
   </div>
 
-  <div class="tab-panel" id="panel-sound" role="tabpanel" hidden>
-    <label class="control full-row">Voice
-      <select id="waveSel" aria-label="Instrument voice">
-        <option value="osc-sine">OSC- Sine</option>
-        <option value="osc-triangle" selected>OSC- Triangle</option>
-        <option value="osc-sawtooth">OSC- Sawtooth</option>
-        <option value="osc-square">OSC- Square</option>
-        <option value="formant">Formant Vocal Synth</option>
-      </select>
-    </label>
-    <label class="control">Reverb
-      <input type="range" id="wetSlider" min="0" max="100" value="35" aria-label="Reverb amount">
-      <output id="wetOut">35%</output>
-    </label>
-    <label class="control">Chamber
-      <input type="range" id="decaySlider" min="5" max="70" value="25" aria-label="Reverb decay length">
-      <output id="decayOut">2.5s</output>
-    </label>
-    <label class="control">Glide
-      <input type="range" id="glideSlider" min="0" max="100" value="15" aria-label="Portamento glide time">
-      <output id="glideOut">0.09s</output>
-    </label>
-    <label class="control">Echo
-      <input type="range" id="echoSlider" min="0" max="100" value="0" aria-label="Echo amount">
-      <output id="echoOut">0%</output>
-    </label>
-    <label class="control">Echo Time
-      <input type="range" id="echoTimeSlider" min="60" max="900" value="350" aria-label="Echo delay time">
-      <output id="echoTimeOut">350ms</output>
-    </label>
-    <label class="control">Feedback
-      <input type="range" id="feedbackSlider" min="0" max="85" value="35" aria-label="Echo feedback">
-      <output id="feedbackOut">35%</output>
-    </label>
-  </div>
-
-  <div class="tab-panel" id="panel-looper" role="tabpanel" hidden>
-    <label class="control full-row">Load Loop
-      <input type="file" id="loopFileInput" accept="audio/*">
-    </label>
-    <button id="loopPlayBtn" disabled>▶ Play Loop</button>
-    <label class="control">Loop Volume
-      <input type="range" id="loopVolSlider" min="0" max="100" value="70" aria-label="Loop volume">
-      <output id="loopVolOut">70%</output>
-    </label>
-    <button class="toggle control" id="kickGlowToggle" aria-pressed="false">Kick Glow: off</button>
-  </div>
-
   <div class="transport">
     <div class="transport-group">
-      <select id="presetSelect" aria-label="Load preset"><option value="">— Presets —</option></select>
-      <button id="presetSaveBtn">💾 Save</button>
-      <button id="presetDeleteBtn" disabled>Delete</button>
+      <button id="playBtn">▶ Play</button>
+    </div>
+    <div class="transport-group">
+      Volume
+      <input type="range" id="masterVol" min="0" max="100" value="70" aria-label="Master volume ceiling">
+      <output id="masterVolOut">70%</output>
     </div>
     <div class="transport-group">
       <button id="recordBtn">● Record</button>
       <span id="recTimer">00:00</span>
-      <a class="dl-link" id="sessionDownload" download>Download Take ⤓</a>
+      <a class="dl-link" id="recDownload" download>Download ⤓</a>
     </div>
-    <div class="transport-group">
-      <button id="loopBtn">● Record Loop</button>
-      <button id="clearLoopBtn" disabled>Clear Loop</button>
-      <a class="dl-link" id="loopDownload" download>Download Loop ⤓</a>
+    <div class="transport-group" id="myPresetGroup">
+      <select id="myPresetSelect" aria-label="Load saved preset"><option value="">— My Presets —</option></select>
+      <button id="myPresetSaveBtn">💾 Save</button>
+      <button id="myPresetDeleteBtn" disabled>Delete</button>
     </div>
-    <div class="transport-group">
-      <button id="resetBtn" title="Rebuilds audio, camera, and hand tracking without reloading the page">↺ Reset Engine</button>
-    </div>
-    <div class="transport-group midi-group">
-      <button class="toggle" id="midiBtn" aria-pressed="false">MIDI Out: off</button>
-      <select id="midiOutSel" aria-label="MIDI output device" style="display:none"></select>
+    <div class="transport-group" id="myPresetNameGroup" hidden>
+      <input type="text" id="myPresetNameInput" class="text-input" placeholder="Name this preset" maxlength="40" aria-label="Preset name">
+      <button id="myPresetNameConfirmBtn">✓ Save</button>
+      <button id="myPresetNameCancelBtn">✕</button>
     </div>
   </div>
-</div>
 
+  <p class="safety-note">
+    <b>🎧 Headphones recommended</b> — the figure is the left channel drawn across and the right channel drawn up, and Spin is clearest with one channel in each ear. Speakers work too.
+    <b>Photosensitivity:</b> if you have epilepsy or a history of seizures, check with a doctor before using pulsing sound or visuals. The on-screen pulse is held to 3 Hz or slower; the sound can pulse faster.
+  </p>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4/hands.js"></script>
 <script>
 (() => {
+  // ---------------- DOM refs ----------------
   const video = document.getElementById('video');
-  const overlay = document.getElementById('overlay');
-  const octx = overlay.getContext('2d');
   const fx = document.getElementById('fx');
   const fctx = fx.getContext('2d');
-  const postBuf = document.createElement('canvas'); // scratch buffer for filters that need a second contrast pass
-  const postCtx = postBuf.getContext('2d');
-  const brightnessSlider = document.getElementById('brightnessSlider');
-  const brightnessOut = document.getElementById('brightnessOut');
-  const contrastSlider = document.getElementById('contrastSlider');
-  const contrastOut = document.getElementById('contrastOut');
-  let userBrightness = 100, userContrast = 100; // percent, 100 = no change
-  brightnessSlider.addEventListener('input', () => {
-    userBrightness = +brightnessSlider.value;
-    brightnessOut.textContent = userBrightness + '%';
-  });
-  contrastSlider.addEventListener('input', () => {
-    userContrast = +contrastSlider.value;
-    contrastOut.textContent = userContrast + '%';
-  });
-  const filterSel = document.getElementById('filterSel');
-  const overlaySel = document.getElementById('overlaySel');
-  let overlayMode = 'none';
-  overlaySel.addEventListener('change', () => {
-    overlayMode = overlaySel.value;
-    if (overlayMode !== 'veins') { veinBranches = []; veinPointCount = 0; }
-  });
-  const veil = document.getElementById('veil');
-  const veilNote = document.getElementById('veilNote');
-  const powerBtn = document.getElementById('powerBtn');
-  const freqOut = document.getElementById('freqOut');
-  const noteOut = document.getElementById('noteOut');
-  const handsOut = document.getElementById('handsOut');
-  const handDot1 = document.getElementById('handDot1');
-  const handDot2 = document.getElementById('handDot2');
-  function setHandDots(n) {
-    handDot1.classList.toggle('filled', n >= 1);
-    handDot2.classList.toggle('filled', n >= 2);
-  }
-  const statusNote = document.getElementById('statusNote');
-  const fullscreenBtn = document.getElementById('fullscreenBtn');
-  const scope = document.getElementById('scope');
-  const sctx = scope.getContext('2d');
+  const viz = document.getElementById('viz');
+  const vctx = viz.getContext('2d');
   const stage = document.getElementById('stage');
-  const waveSel = document.getElementById('waveSel');
-  const scaleBtn = document.getElementById('scaleBtn');
-  const handsToggleBtn = document.getElementById('handsToggleBtn');
-  const guidesToggleBtn = document.getElementById('guidesToggleBtn');
-  const hudToggleBtn = document.getElementById('hudToggleBtn');
-  const rootSel = document.getElementById('rootSel');
-  const scaleSel = document.getElementById('scaleSel');
-  const harmSel = document.getElementById('harmSel');
-  const vibBtn = document.getElementById('vibBtn');
-  const wetSlider = document.getElementById('wetSlider');
-  const wetOut = document.getElementById('wetOut');
-  const decaySlider = document.getElementById('decaySlider');
-  const decayOut = document.getElementById('decayOut');
-  const glideSlider = document.getElementById('glideSlider');
-  const glideOut = document.getElementById('glideOut');
-  const echoSlider = document.getElementById('echoSlider');
-  const echoOut = document.getElementById('echoOut');
-  const echoTimeSlider = document.getElementById('echoTimeSlider');
-  const echoTimeOut = document.getElementById('echoTimeOut');
-  const feedbackSlider = document.getElementById('feedbackSlider');
-  const feedbackOut = document.getElementById('feedbackOut');
-  const midiBtn = document.getElementById('midiBtn');
-  const midiOutSel = document.getElementById('midiOutSel');
+  const veil = document.getElementById('veil');
+  const beginBtn = document.getElementById('beginBtn');
+  const statusNote = document.getElementById('statusNote');
+  const guidanceHud = document.getElementById('guidanceHud');
+  const fullscreenBtn = document.getElementById('fullscreenBtn');
+  const shapeOut = document.getElementById('shapeOut');
+  const spinReadout = document.getElementById('spinReadout');
+
+  const pitchSlider = document.getElementById('pitchSlider'), pitchOut = document.getElementById('pitchOut');
+  const spinSlider = document.getElementById('spinSlider'), spinOut = document.getElementById('spinOut');
+  const pulseSlider = document.getElementById('pulseSlider'), pulseOut = document.getElementById('pulseOut');
+  const pulseDepthSlider = document.getElementById('pulseDepthSlider'), pulseDepthOut = document.getElementById('pulseDepthOut');
+  const nodeCountSel = document.getElementById('nodeCountSel');
+  const resetShapeBtn = document.getElementById('resetShapeBtn');
+
+  const camToggleBtn = document.getElementById('camToggleBtn');
+  const spectrumToggleBtn = document.getElementById('spectrumToggleBtn');
+  const guidanceToggleBtn = document.getElementById('guidanceToggleBtn');
+  const lowPowerToggleBtn = document.getElementById('lowPowerToggleBtn');
+  const filterSel = document.getElementById('filterSel');
+  const crimsonHueSlider = document.getElementById('crimsonHueSlider'), crimsonHueOut = document.getElementById('crimsonHueOut');
+  const duoShadowHueSlider = document.getElementById('duoShadowHueSlider'), duoShadowHueOut = document.getElementById('duoShadowHueOut');
+  const duoHighlightHueSlider = document.getElementById('duoHighlightHueSlider'), duoHighlightHueOut = document.getElementById('duoHighlightHueOut');
+  const overlayHueSlider = document.getElementById('overlayHueSlider'), overlayHueOut = document.getElementById('overlayHueOut');
+  const overlaySatSlider = document.getElementById('overlaySatSlider'), overlaySatOut = document.getElementById('overlaySatOut');
+  const aspectSel = document.getElementById('aspectSel');
+  const brightnessSlider = document.getElementById('brightnessSlider'), brightnessOut = document.getElementById('brightnessOut');
+  const contrastSlider = document.getElementById('contrastSlider'), contrastOut = document.getElementById('contrastOut');
+
+  const myPresetSelect = document.getElementById('myPresetSelect');
+  const myPresetSaveBtn = document.getElementById('myPresetSaveBtn');
+  const myPresetDeleteBtn = document.getElementById('myPresetDeleteBtn');
+  const myPresetGroup = document.getElementById('myPresetGroup');
+  const myPresetNameGroup = document.getElementById('myPresetNameGroup');
+  const myPresetNameInput = document.getElementById('myPresetNameInput');
+  const myPresetNameConfirmBtn = document.getElementById('myPresetNameConfirmBtn');
+  const myPresetNameCancelBtn = document.getElementById('myPresetNameCancelBtn');
+
+  const playBtn = document.getElementById('playBtn');
+  const masterVol = document.getElementById('masterVol'), masterVolOut = document.getElementById('masterVolOut');
   const recordBtn = document.getElementById('recordBtn');
   const recTimer = document.getElementById('recTimer');
-  const sessionDownload = document.getElementById('sessionDownload');
-  const loopBtn = document.getElementById('loopBtn');
-  const clearLoopBtn = document.getElementById('clearLoopBtn');
-  const loopDownload = document.getElementById('loopDownload');
-  const resetBtn = document.getElementById('resetBtn');
-  const loopFileInput = document.getElementById('loopFileInput');
-  const loopPlayBtn = document.getElementById('loopPlayBtn');
-  const loopVolSlider = document.getElementById('loopVolSlider');
-  const loopVolOut = document.getElementById('loopVolOut');
-  const kickGlowToggle = document.getElementById('kickGlowToggle');
-  const presetSelect = document.getElementById('presetSelect');
-  const presetSaveBtn = document.getElementById('presetSaveBtn');
-  const presetDeleteBtn = document.getElementById('presetDeleteBtn');
+  const recDownload = document.getElementById('recDownload');
 
-  // ---------------- audio ----------------
-  let audio, osc, env, dryGain, wetGain, convolver, analyser, vibOsc, vibGain, master;
-  let harmOscs = [], harmGains = [];
-  // four selectable lead-voice engines, all built once and always running —
-  // switching "Voice" just crossfades which engine's gain reaches env, so
-  // there's no click/pop from connecting or disconnecting nodes on the fly
-  let oscEngineGain, formantEngineGain;
-  // ---- Looper: an arbitrary user-loaded audio file, looped in the
-  // background, mixed under the theremin. Kept separate from the existing
-  // Loop Pedal (which records live performance audio) — different feature
-  // entirely, hence the "bgLoop" prefix to avoid any naming collision with
-  // that feature's own loopSource/loopBus/loopState.
-  let bgLoopArrayBuffer = null; // raw file bytes — kept so Reset Engine can re-decode under a fresh AudioContext
-  let bgLoopBuffer = null;      // decoded AudioBuffer for the CURRENT audio context
-  let bgLoopGain = null, bgLoopAnalyser = null, bgLoopSourceNode = null;
-  let bgLoopPlaying = false;
-  // kick/onset detection reads bgLoopAnalyser specifically (not the shared
-  // main analyser), so the glow reacts to the loop's own low end and isn't
-  // confused by the theremin's own bass notes playing at the same time
-  let kickGlowEnabled = false;
-  let kickEnergyAvg = 0;
-  let kickGlowIntensity = 0;
-  let lastKickTime = 0;
-  const KICK_MIN_INTERVAL = 120; // ms refractory period between triggers
-  let formantSrc;
-  let lastOscWaveform = 'triangle'; // harmony voices keep using this even when a non-OSC voice is selected
-  const FMIN = 110, FMAX = 1760; // A2 .. A6
-  let snapScale = false, vibrato = true;
-  const NOTE_NAMES = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
-  const SCALES = {
-    major:     [0, 2, 4, 5, 7, 9, 11],
-    minor:     [0, 2, 3, 5, 7, 8, 10],
-    pentMajor: [0, 2, 4, 7, 9],
-    pentMinor: [0, 3, 5, 7, 10],
-    blues:     [0, 3, 5, 6, 7, 10]
-  };
-  let rootPc = 9;              // A
-  let scaleName = 'pentMinor';
-  let harmonyMode = 'off';
-  const GESTURE_MODES = ['off', 'off', 'third', 'triad', 'choir']; // fingers 0,1,2,3,4
-  let gestureCount = -1, gestureSince = 0;
-  const HARMONY_LEVELS = [0.6, 0.5, 0.45];
-  let glideTime = 0.09;
+  const presetSections = document.getElementById('presetSections');
 
-  // recording engine — one shared tap feeds both WAV export and the loop pedal
-  let scriptNode = null, silentGain = null, compressor = null;
-  let delayNode = null, feedbackGain = null, delayWetGain = null, loopBus = null;
-  let recTimerHandle = null, sessionStartedAt = 0, sessionUrl = null, loopUrl = null;
-  let loopState = 'idle'; // idle | recording | playing | overdub
-  let loopChunksL = [], loopChunksR = [], loopFrames = 0, loopLengthFrames = 0, loopDuration = 0;
-  let loopSource = null, loopStartCtxTime = 0;
+  const COLORS = { glow: '#ff2020', white: '#f2f2f0', brass: '#999999' };
 
-  // Web MIDI
-  let midiAccess = null, midiOut = null, midiEnabled = false, midiNoteOn = false, midiBaseNote = 69;
-  const MIDI_BEND_SEMITONES = 2;
-
-  function makeImpulse(seconds) {
-    const rate = audio.sampleRate;
-    const len = Math.max(1, Math.floor(rate * seconds));
-    const buf = audio.createBuffer(2, len, rate);
-    for (let ch = 0; ch < 2; ch++) {
-      const d = buf.getChannelData(ch);
-      for (let i = 0; i < len; i++) {
-        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
-      }
-    }
-    return buf;
+  // Converts a 0-360 hue (plus fixed saturation/lightness) to a hex color.
+  // Shared by the overlay tint, Crimson tint, and Duotone's two hues.
+  function hueToHex(hue, sat, light) {
+    sat = sat == null ? 88 : sat; light = light == null ? 54 : light;
+    const s = sat / 100, l = light / 100;
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs((hue / 60) % 2 - 1));
+    const m = l - c / 2;
+    let r, g, b;
+    if (hue < 60) [r, g, b] = [c, x, 0];
+    else if (hue < 120) [r, g, b] = [x, c, 0];
+    else if (hue < 180) [r, g, b] = [0, c, x];
+    else if (hue < 240) [r, g, b] = [0, x, c];
+    else if (hue < 300) [r, g, b] = [x, 0, c];
+    else [r, g, b] = [c, 0, x];
+    const toHex = (v) => Math.round((v + m) * 255).toString(16).padStart(2, '0');
+    return '#' + toHex(r) + toHex(g) + toHex(b);
   }
+
+  // scratch canvas used for the lens pipeline's second contrast/brightness pass
+  const postBuf = document.createElement('canvas');
+  const postCtx = postBuf.getContext('2d');
+
+  // ---------------- the shape library ----------------
+  // Every shape is two harmonic recipes: one for the left channel (which
+  // draws the horizontal axis) and one for the right (the vertical). The
+  // ratio between them is the silhouette, and those ratios are musical
+  // intervals — 2:1 is an octave, 3:2 a fifth, 5:4 a just major third. So
+  // the figure-8 and the trefoil aren't only shapes, they're chords.
+  // `p` is phase in cycles: 0.25 is a quarter turn, which is what turns a
+  // diagonal line into an open circle.
+  const SHAPES = [
+    { id:'circle',   label:'Circle',    L:[{h:1,a:1,p:0.25}],                    R:[{h:1,a:1,p:0}], pitch:180, spin:0.2,  pulse:0 },
+    { id:'fig8',     label:'Figure 8',  L:[{h:2,a:1,p:0.25}],                    R:[{h:1,a:1,p:0}], pitch:160, spin:0.3,  pulse:0 },
+    { id:'trefoil',  label:'Trefoil',   L:[{h:3,a:1,p:0.25}],                    R:[{h:2,a:1,p:0}], pitch:150, spin:0.4,  pulse:0 },
+    { id:'rose',     label:'Rose',      L:[{h:5,a:1,p:0.25}],                    R:[{h:4,a:1,p:0}], pitch:140, spin:0.5,  pulse:0 },
+    { id:'lattice',  label:'Lattice',   L:[{h:7,a:1,p:0.25}],                    R:[{h:5,a:1,p:0}], pitch:120, spin:0.6,  pulse:0 },
+    { id:'bloom',    label:'Bloom',     L:[{h:1,a:1,p:0.25},{h:3,a:0.35,p:0}],   R:[{h:2,a:1,p:0}], pitch:170, spin:0.5,  pulse:0 },
+    { id:'ribbon',   label:'Ribbon',    L:[{h:2,a:1,p:0.25},{h:5,a:0.22,p:0.5}], R:[{h:3,a:1,p:0}], pitch:150, spin:0.35, pulse:0 },
+    { id:'drift',    label:'Drift',     L:[{h:5,a:1,p:0.25}],                    R:[{h:4,a:1,p:0}], pitch:110, spin:2.5,  pulse:0 },
+    { id:'spinweb',  label:'Spin Web',  L:[{h:5,a:1,p:0.25},{h:2,a:0.3,p:0}],    R:[{h:4,a:1,p:0}], pitch:200, spin:11,   pulse:0 },
+    { id:'pulse-eye',label:'Pulse Eye', L:[{h:2,a:1,p:0.25}],                    R:[{h:3,a:1,p:0}], pitch:150, spin:0.4,  pulse:7 },
+    { id:'slow-lung',label:'Slow Lung', L:[{h:1,a:1,p:0.25}],                    R:[{h:1,a:1,p:0}], pitch:100, spin:0.15, pulse:3 },
+    { id:'flicker',  label:'Flicker',   L:[{h:3,a:1,p:0.25}],                    R:[{h:4,a:1,p:0}], pitch:180, spin:0.8,  pulse:14 },
+  ];
+  let activeShape = SHAPES[0];
+
+  function shapeMeta(s) {
+    const hl = s.L[0].h, hr = s.R[0].h;
+    const g = (a, b) => b ? g(b, a % b) : a;
+    const d = g(hl, hr);
+    return (hl / d) + ':' + (hr / d) + (s.pulse ? ' · pulsed' : '');
+  }
+  function renderPresetSections() {
+    presetSections.innerHTML = '';
+    const section = document.createElement('div');
+    section.className = 'preset-section';
+    const heading = document.createElement('div');
+    heading.className = 'preset-section-heading';
+    heading.textContent = 'Shapes';
+    section.appendChild(heading);
+    const grid = document.createElement('div');
+    grid.className = 'preset-grid';
+    for (const s of SHAPES) {
+      const card = document.createElement('button');
+      card.className = 'preset-card' + (s.id === activeShape.id ? ' active' : '');
+      card.innerHTML = '<div class="pc-label">' + s.label + '</div><div class="pc-meta">' + shapeMeta(s) + '</div>';
+      card.addEventListener('click', () => applyShape(s, true));
+      grid.appendChild(card);
+    }
+    section.appendChild(grid);
+    presetSections.appendChild(section);
+  }
+
+  // Loading a shape resets the warps — otherwise you'd carry the last
+  // shape's dents onto a silhouette they were never meant for, and nothing
+  // on screen would explain why the new preset looks wrong.
+  function applyShape(s, announce) {
+    activeShape = s;
+    clearNodeWarps();
+    snapshotDefaultWarps(); // a clean silhouette is this shape's default
+    setPitchHz(s.pitch);
+    setSpinHz(s.spin);
+    pulseSlider.value = s.pulse;
+    pulseSlider.dispatchEvent(new Event('input'));
+    rebuildBaseTables();
+    shapeOut.textContent = s.label;
+    renderPresetSections();
+    if (announce) flash('SHAPE: ' + s.label.toUpperCase(), 1800);
+  }
+
+  // ---------------- status flash ----------------
+  let flashTimer = null;
+  function flash(msg, ms) {
+    statusNote.textContent = msg;
+    statusNote.style.display = 'block';
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => { statusNote.style.display = 'none'; }, ms || 2000);
+  }
+
+  // ---------------- audio engine: one stereo pair ----------------
+  // Two oscillators, hard-panned. Both run on the same fundamental so that
+  // a single wavetable index means one unambiguous moment in the figure —
+  // if they ran at genuinely different frequencies the closed curve would
+  // only repeat every few cycles and a node would land in several places at
+  // once. The shape's frequency ratio therefore lives in the *harmonic
+  // content* of each channel's wave, not in the oscillator frequencies.
+  // The right oscillator carries a small offset on top (Spin), which slides
+  // the two channels' phase against each other and makes the figure rotate.
+  let audio = null, masterGain = null, analyser = null, compressor = null;
+  let oscL = null, oscR = null, panL = null, panR = null, chanGainL = null, chanGainR = null;
+  let pulseGain = null, pulseLfo = null, pulseSmoother = null, pulseDepthGain = null;
+
+  const TABLE_N = 256;    // samples in one cycle of each channel's wave
+  const HARMONICS = 32;   // harmonics we resynthesize — doubles as a gentle anti-alias limit
+  const baseL = new Float32Array(TABLE_N), baseR = new Float32Array(TABLE_N);
+  const tableL = new Float32Array(TABLE_N), tableR = new Float32Array(TABLE_N);
+
+  let pitchHz = 180, spinHz = 0.2, pulseHz = 0, pulseDepth = 0.8;
 
   function initAudio() {
     audio = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
-    osc = audio.createOscillator();
-    osc.type = lastOscWaveform;
-    env = audio.createGain(); env.gain.value = 0;
-    dryGain = audio.createGain();
-    wetGain = audio.createGain();
-    convolver = audio.createConvolver();
-    convolver.buffer = makeImpulse(decaySlider.value / 10);
-    master = audio.createGain(); master.gain.value = 0.9;
-    analyser = audio.createAnalyser(); analyser.fftSize = 1024;
-
-    vibOsc = audio.createOscillator(); vibOsc.frequency.value = 5.5;
-    vibGain = audio.createGain(); vibGain.gain.value = 6;
-    vibOsc.connect(vibGain).connect(osc.frequency);
-
-    // ---- engine 1: plain oscillator (Sine/Triangle/Sawtooth/Square) ----
-    oscEngineGain = audio.createGain(); oscEngineGain.gain.value = 0;
-    osc.connect(oscEngineGain).connect(env);
-
-    // ---- engine 2: Formant Vocal Synth — a buzzy sawtooth "vocal fold"
-    // source pushed through three parallel bandpass filters tuned to fixed
-    // vowel formants ("ah"), the way a real voice's resonant vocal tract
-    // shapes a source independent of pitch. Q is kept moderate (not sharp)
-    // so each formant passes enough neighboring harmonic content to stay
-    // buzzy/vocal rather than isolating one bare, tone-like harmonic when
-    // the fundamental is low.
-    formantSrc = audio.createOscillator();
-    formantSrc.type = 'sawtooth';
-    const F1 = audio.createBiquadFilter(); F1.type = 'bandpass'; F1.frequency.value = 700; F1.Q.value = 6;
-    const F2 = audio.createBiquadFilter(); F2.type = 'bandpass'; F2.frequency.value = 1220; F2.Q.value = 7;
-    const F3 = audio.createBiquadFilter(); F3.type = 'bandpass'; F3.frequency.value = 2600; F3.Q.value = 8;
-    const F1gain = audio.createGain(); F1gain.gain.value = 1.0;
-    const F2gain = audio.createGain(); F2gain.gain.value = 0.55;
-    const F3gain = audio.createGain(); F3gain.gain.value = 0.25;
-    formantEngineGain = audio.createGain(); formantEngineGain.gain.value = 0;
-    formantSrc.connect(F1).connect(F1gain).connect(formantEngineGain);
-    formantSrc.connect(F2).connect(F2gain).connect(formantEngineGain);
-    formantSrc.connect(F3).connect(F3gain).connect(formantEngineGain);
-    formantEngineGain.connect(env);
-    vibGain.connect(formantSrc.frequency);
-
-    // three harmony voices, each slightly detuned for ensemble warmth —
-    // always a simple oscillator (lastOscWaveform), regardless of which
-    // lead engine above is currently selected
-    harmOscs = []; harmGains = [];
-    const DETUNE = [-6, 5, -4];
-    for (let i = 0; i < 3; i++) {
-      const o = audio.createOscillator();
-      o.type = lastOscWaveform;
-      o.detune.value = DETUNE[i];
-      const g = audio.createGain();
-      g.gain.value = 0;
-      o.connect(g).connect(env);
-      vibGain.connect(o.frequency);
-      o.start();
-      harmOscs.push(o); harmGains.push(g);
-    }
-
-    // echo: input -> delay -> [feedback loop back into delay] + [wet tap into master]
-    delayNode = audio.createDelay(2.0);
-    delayNode.delayTime.value = echoTimeSlider.value / 1000;
-    feedbackGain = audio.createGain(); feedbackGain.gain.value = feedbackSlider.value / 100;
-    delayWetGain = audio.createGain(); delayWetGain.gain.value = 0;
-    env.connect(delayNode);
-    delayNode.connect(feedbackGain).connect(delayNode);
-    delayNode.connect(delayWetGain).connect(master);
-
-    // loop pedal plays back post-effects audio directly into the master bus
-    loopBus = audio.createGain();
-    loopBus.connect(master);
-
-    // Looper (the new user-loaded-file background loop) — its own gain
-    // feeding master (so it mixes with the theremin), plus a DEDICATED
-    // analyser tapped before that mix point, so kick detection reads only
-    // the loop's own signal and isn't confused by the theremin's own bass
-    bgLoopGain = audio.createGain();
-    bgLoopGain.gain.value = loopVolSlider.value / 100;
-    bgLoopGain.connect(master);
-    bgLoopAnalyser = audio.createAnalyser();
-    bgLoopAnalyser.fftSize = 1024;
-    bgLoopGain.connect(bgLoopAnalyser);
-
-    env.connect(dryGain).connect(master);
-    env.connect(convolver).connect(wetGain).connect(master);
+    masterGain = audio.createGain(); masterGain.gain.value = 0; // starts silent — startEngine fades it in
+    analyser = audio.createAnalyser(); analyser.fftSize = 2048;
     compressor = audio.createDynamicsCompressor();
-    master.connect(compressor);
-    compressor.connect(analyser).connect(audio.destination);
 
-    // shared recording tap: silent path so it never adds a second audible copy
-    scriptNode = audio.createScriptProcessor(4096, 2, 2);
-    silentGain = audio.createGain(); silentGain.gain.value = 0;
-    master.connect(scriptNode);
-    scriptNode.connect(silentGain).connect(audio.destination);
-    scriptNode.onaudioprocess = handleAudioProcess;
+    // Global pulse gate, borrowed intact from the old isochronic mode: a
+    // square LFO through a 300Hz lowpass before it touches a gain. The
+    // filter is not decoration — an unfiltered square modulating gain
+    // clicked audibly on every edge.
+    pulseGain = audio.createGain(); pulseGain.gain.value = 1;
+    pulseLfo = audio.createOscillator(); pulseLfo.type = 'square'; pulseLfo.frequency.value = 1;
+    pulseSmoother = audio.createBiquadFilter();
+    pulseSmoother.type = 'lowpass'; pulseSmoother.frequency.value = 300; pulseSmoother.Q.value = 0.7;
+    pulseDepthGain = audio.createGain(); pulseDepthGain.gain.value = 0; // 0 = pulse off
+    pulseLfo.connect(pulseSmoother).connect(pulseDepthGain).connect(pulseGain.gain);
+    pulseLfo.start();
 
-    setMix(wetSlider.value / 100);
-    setEchoWet(echoSlider.value / 100);
-    glideTime = 0.015 + (glideSlider.value / 100) * 0.5;
-    osc.start(); vibOsc.start(); formantSrc.start();
-    selectVoiceEngine();
+    oscL = audio.createOscillator(); oscR = audio.createOscillator();
+    panL = audio.createStereoPanner(); panL.pan.value = -1;
+    panR = audio.createStereoPanner(); panR.pan.value = 1;
+    chanGainL = audio.createGain(); chanGainL.gain.value = 0.5;
+    chanGainR = audio.createGain(); chanGainR.gain.value = 0.5;
+    oscL.connect(panL).connect(chanGainL).connect(pulseGain);
+    oscR.connect(panR).connect(chanGainR).connect(pulseGain);
+    pulseGain.connect(masterGain).connect(compressor).connect(analyser).connect(audio.destination);
 
-    // if a loop was already loaded before a reset, re-decode it under the
-    // fresh context rather than requiring the file to be re-picked —
-    // .slice(0) clones the bytes since decodeAudioData may consume them
-    if (bgLoopArrayBuffer) {
-      audio.decodeAudioData(bgLoopArrayBuffer.slice(0))
-        .then(buf => { bgLoopBuffer = buf; loopPlayBtn.disabled = false; })
-        .catch(() => {});
+    rebuildBaseTables();
+    buildTables();
+    pushWaves();
+    applyPitchSpin();
+    applyPulse();
+    oscL.start(); oscR.start();
+  }
+
+  // ---------------- the wavetables ----------------
+  // baseL/baseR are the loaded shape. tableL/tableR are that shape plus the
+  // node warps, and they are the single source of truth for both what you
+  // hear and what gets drawn — which is why a handle can never drift off
+  // the curve it belongs to.
+  function rebuildBaseTables() {
+    baseL.fill(0); baseR.fill(0);
+    for (let n = 0; n < TABLE_N; n++) {
+      const t = n / TABLE_N;
+      for (const term of activeShape.L) baseL[n] += term.a * Math.sin(2 * Math.PI * (term.h * t + term.p));
+      for (const term of activeShape.R) baseR[n] += term.a * Math.sin(2 * Math.PI * (term.h * t + term.p));
+    }
+    scalePair(baseL, baseR, 1);
+    markTablesDirty();
+  }
+
+  // Both channels are always scaled by the same factor, never separately —
+  // normalizing them independently would quietly change the figure's
+  // proportions, which is the one thing that has to stay honest.
+  function scalePair(a, b, targetPeak) {
+    let peak = 0;
+    for (let n = 0; n < TABLE_N; n++) {
+      const p = Math.max(Math.abs(a[n]), Math.abs(b[n]));
+      if (p > peak) peak = p;
+    }
+    if (peak < 1e-6) return;
+    const k = targetPeak / peak;
+    for (let n = 0; n < TABLE_N; n++) { a[n] *= k; b[n] *= k; }
+  }
+
+  // A ceiling, deliberately NOT a normalization. Rescaling the warped table
+  // back to a unit peak every frame would mean pulling one node shrank
+  // everything else — every node coupled to every other node, the exact
+  // symmetric lock this instrument is supposed to avoid. So warps are left
+  // at their true size and only a genuinely runaway peak gets pulled in.
+  const WARP_CEILING = 1.75; // sits just above one fully-pulled node, so a single warp never rescales anything
+  function applyCeiling(a, b) {
+    let peak = 0;
+    for (let n = 0; n < TABLE_N; n++) {
+      const p = Math.max(Math.abs(a[n]), Math.abs(b[n]));
+      if (p > peak) peak = p;
+    }
+    if (peak > WARP_CEILING) scalePair(a, b, WARP_CEILING);
+  }
+
+  // A node's pull is spread over a raised-cosine window rather than poked
+  // into one sample: a single-sample spike is a click and a wall of
+  // harmonics, where a smooth bump is an audible bend.
+  function buildTables() {
+    tableL.set(baseL); tableR.set(baseR);
+    const step = TABLE_N / nodeCount;
+    const half = Math.max(2, Math.round(step * 0.75));
+    for (let k = 0; k < nodeCount; k++) {
+      const off = nodeWarp[k];
+      if (!off || (off.x === 0 && off.y === 0)) continue;
+      const center = k * step;
+      for (let d = -half; d <= half; d++) {
+        const w = 0.5 * (1 + Math.cos(Math.PI * d / half)); // 1 at the node, 0 at the edges
+        let i = Math.round(center + d) % TABLE_N;
+        if (i < 0) i += TABLE_N;
+        tableL[i] += off.x * w;
+        tableR[i] += off.y * w;
+      }
+    }
+    applyCeiling(tableL, tableR);
+  }
+
+  // Forward DFT with precomputed basis rows — 32 harmonics over 256 samples
+  // is 16k multiplies per channel, cheap enough to run on a throttle rather
+  // than needing a real FFT.
+  const dftCos = [], dftSin = [];
+  for (let k = 1; k <= HARMONICS; k++) {
+    const c = new Float32Array(TABLE_N), s = new Float32Array(TABLE_N);
+    for (let n = 0; n < TABLE_N; n++) {
+      const a = 2 * Math.PI * k * n / TABLE_N;
+      c[n] = Math.cos(a); s[n] = Math.sin(a);
+    }
+    dftCos.push(c); dftSin.push(s);
+  }
+  const waveReal = new Float32Array(HARMONICS + 1), waveImag = new Float32Array(HARMONICS + 1);
+  function waveFromTable(tab) {
+    waveReal.fill(0); waveImag.fill(0);
+    for (let k = 1; k <= HARMONICS; k++) {
+      const c = dftCos[k - 1], s = dftSin[k - 1];
+      let ar = 0, ai = 0;
+      for (let n = 0; n < TABLE_N; n++) { ar += tab[n] * c[n]; ai += tab[n] * s[n]; }
+      waveReal[k] = (2 / TABLE_N) * ar;
+      waveImag[k] = (2 / TABLE_N) * ai;
+    }
+    // disableNormalization so the wave keeps the exact amplitude the table
+    // has — otherwise Web Audio rescales each channel independently and the
+    // sound stops matching the drawn proportions.
+    return audio.createPeriodicWave(waveReal, waveImag, { disableNormalization: true });
+  }
+
+  let tablesDirty = true, lastWavePush = 0;
+  function markTablesDirty() { tablesDirty = true; }
+  // Tables are rebuilt every frame they change (a few hundred writes, so the
+  // drawing never lags your hand) but the oscillators are only re-waved on a
+  // throttle, since swapping a PeriodicWave mid-cycle is the expensive part
+  // and the one most likely to tick.
+  function pushWaves() {
+    if (!audio) return;
+    oscL.setPeriodicWave(waveFromTable(tableL));
+    oscR.setPeriodicWave(waveFromTable(tableR));
+  }
+  function serviceTables(now) {
+    if (!tablesDirty) return;
+    buildTables();
+    if (now - lastWavePush >= 70) { lastWavePush = now; tablesDirty = false; pushWaves(); }
+  }
+
+  // ---------------- pitch, spin, pulse ----------------
+  function setPitchHz(hz) {
+    pitchHz = Math.min(500, Math.max(40, hz));
+    pitchSlider.value = pitchHz;
+    pitchOut.textContent = Math.round(pitchHz) + ' Hz';
+    applyPitchSpin();
+  }
+  function setSpinHz(hz) {
+    spinHz = Math.min(40, Math.max(0, hz));
+    spinSlider.value = spinHz;
+    spinOut.textContent = spinHz.toFixed(1) + ' Hz';
+    spinReadout.textContent = spinHz.toFixed(1) + ' Hz';
+    applyPitchSpin();
+  }
+  function applyPitchSpin() {
+    if (!audio) return;
+    oscL.frequency.setTargetAtTime(pitchHz, audio.currentTime, 0.06);
+    oscR.frequency.setTargetAtTime(pitchHz + spinHz, audio.currentTime, 0.06);
+  }
+  function applyPulse() {
+    if (!audio) return;
+    const on = pulseHz > 0.05;
+    pulseLfo.frequency.setTargetAtTime(on ? pulseHz : 1, audio.currentTime, 0.05);
+    // square swings -1..1, so half the depth rides on a base of 1 - half
+    pulseDepthGain.gain.setTargetAtTime(on ? pulseDepth / 2 : 0, audio.currentTime, 0.08);
+    pulseGain.gain.setTargetAtTime(on ? 1 - pulseDepth / 2 : 1, audio.currentTime, 0.08);
+  }
+
+  // ---------------- sound tab wiring ----------------
+  pitchSlider.addEventListener('input', () => { setPitchHz(+pitchSlider.value); });
+  spinSlider.addEventListener('input', () => { setSpinHz(+spinSlider.value); });
+  pulseSlider.addEventListener('input', () => {
+    pulseHz = +pulseSlider.value;
+    pulseOut.textContent = pulseHz > 0.05 ? pulseHz.toFixed(1) + ' Hz' : 'off';
+    applyPulse();
+  });
+  pulseDepthSlider.addEventListener('input', () => {
+    pulseDepth = +pulseDepthSlider.value / 100;
+    pulseDepthOut.textContent = pulseDepthSlider.value + '%';
+    applyPulse();
+  });
+  nodeCountSel.addEventListener('change', () => {
+    // warps are stored per node index, so they mean nothing once the nodes
+    // move — clearing is the honest response, and it says so out loud
+    const had = nodeWarp.some(o => o.x !== 0 || o.y !== 0);
+    setNodeCount(+nodeCountSel.value);
+    if (had) flash('NODES: ' + nodeCount + ' — WARPS CLEARED', 2000);
+  });
+  resetShapeBtn.addEventListener('click', () => {
+    clearNodeWarps();
+    flash('WARPS CLEARED', 1500);
+  });
+
+  // ---------------- display tab wiring ----------------
+  let cameraVisible = true, handTrackingEnabled = true, showSpectrum = true, guidanceOn = false, lowPowerMode = false;
+  // Canvas shadowBlur (the glow behind overlays/spectrum) is one of the
+  // pricier 2D canvas operations — Low Power mode skips it entirely.
+  function setShadow(blurAmount) { vctx.shadowBlur = lowPowerMode ? 0 : blurAmount; }
+  let currentLens = 'glow';
+
+  function syncCamVisibility() {
+    const showRawVideo = cameraVisible && currentLens === 'none';
+    video.classList.toggle('hidden-cam', !showRawVideo);
+    fx.style.display = (cameraVisible && currentLens !== 'none') ? 'block' : 'none';
+  }
+  camToggleBtn.addEventListener('click', () => {
+    cameraVisible = !cameraVisible;
+    camToggleBtn.setAttribute('aria-pressed', cameraVisible);
+    syncCamVisibility();
+  });
+  spectrumToggleBtn.addEventListener('click', () => {
+    showSpectrum = !showSpectrum;
+    spectrumToggleBtn.setAttribute('aria-pressed', showSpectrum);
+  });
+  guidanceToggleBtn.addEventListener('click', () => {
+    guidanceOn = !guidanceOn;
+    guidanceToggleBtn.setAttribute('aria-pressed', guidanceOn);
+  });
+  lowPowerToggleBtn.addEventListener('click', () => {
+    lowPowerMode = !lowPowerMode;
+    lowPowerToggleBtn.setAttribute('aria-pressed', lowPowerMode);
+    resizeCanvas(); // Low Power also renders at 1:1 instead of ~1080p
+  });
+  filterSel.addEventListener('change', () => {
+    currentLens = filterSel.value;
+    fctx.fillStyle = '#000';
+    fctx.fillRect(0, 0, fx.width, fx.height);
+    syncCamVisibility();
+    document.querySelectorAll('.lens-controls').forEach(el => { el.hidden = el.dataset.lens !== currentLens; });
+  });
+  crimsonHueSlider.addEventListener('input', () => { crimsonHueOut.textContent = crimsonHueSlider.value + '°'; });
+  duoShadowHueSlider.addEventListener('input', () => { duoShadowHueOut.textContent = duoShadowHueSlider.value + '°'; });
+  duoHighlightHueSlider.addEventListener('input', () => { duoHighlightHueOut.textContent = duoHighlightHueSlider.value + '°'; });
+  overlayHueSlider.addEventListener('input', () => { overlayHueOut.textContent = overlayHueSlider.value + '°'; });
+  overlaySatSlider.addEventListener('input', () => { overlaySatOut.textContent = overlaySatSlider.value + '%'; });
+  const ASPECT_CAMERA_DIMS = {
+    // 1080p-class requests, to match the ~1080p render; cameras that can't
+    // do it just hand back their closest size
+    'ar-916': { width: 1080, height: 1920 }, // portrait
+    'ar-11':  { width: 1440, height: 1440 }, // square
+    'ar-169': { width: 1920, height: 1080 }, // landscape
+  };
+  function currentAspectDims() {
+    return ASPECT_CAMERA_DIMS[aspectSel.value] || ASPECT_CAMERA_DIMS['ar-916'];
+  }
+  aspectSel.addEventListener('change', () => {
+    stage.classList.remove('ar-916', 'ar-11', 'ar-169');
+    stage.classList.add(aspectSel.value);
+    resizeCanvas();
+    updateCameraAspect();
+  });
+  let camFilterStr = 'brightness(100%) contrast(100%)';
+  function updateCamFilter() {
+    camFilterStr = `brightness(${brightnessSlider.value}%) contrast(${contrastSlider.value}%)`;
+    video.style.filter = camFilterStr;
+  }
+  brightnessSlider.addEventListener('input', () => { brightnessOut.textContent = brightnessSlider.value + '%'; updateCamFilter(); });
+  contrastSlider.addEventListener('input', () => { contrastOut.textContent = contrastSlider.value + '%'; updateCamFilter(); });
+
+  // ---------------- master volume / hand control ----------------
+  let masterVolBase = 0.7;
+  masterVol.addEventListener('input', () => {
+    masterVolBase = +masterVol.value / 100;
+    masterVolOut.textContent = masterVol.value + '%';
+    if (audio) masterGain.gain.setTargetAtTime(masterVolBase, audio.currentTime, 0.05);
+  });
+
+  let latestHands = []; // [{mx,pinchX,pinchY,pinchRatio}, ...] most recent MediaPipe result, 0-2 entries
+
+  function logMap(norm, min, max) {
+    const t = Math.min(1, Math.max(0, norm));
+    return min * Math.pow(max / min, t);
+  }
+  function logNorm(value, min, max) {
+    const v = Math.min(max, Math.max(min, value));
+    return Math.log(v / min) / Math.log(max / min);
+  }
+  function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+
+  // ---------------- nodes ----------------
+  // A node is a fixed moment in the cycle — node k sits at wavetable index
+  // k * TABLE_N / nodeCount. Its warp is stored as an offset in wave
+  // amplitude, one component per channel, which is why a drag is 2D: sideways
+  // bends the left channel at that moment, vertical bends the right.
+  const WARP_LIMIT = 0.7; // one node at full pull stays under the table ceiling, and inside the frame
+  let nodeCount = 8;
+  // seeded inline rather than through setNodeCount, which reaches forward to
+  // the grab state declared further down and would trip its own temporal
+  // dead zone if it ran while this file was still evaluating
+  let nodeWarp = Array.from({ length: nodeCount }, () => ({ x: 0, y: 0 }));
+  function setNodeCount(n) {
+    nodeCount = n;
+    nodeWarp = [];
+    for (let k = 0; k < n; k++) nodeWarp.push({ x: 0, y: 0 });
+    snapshotDefaultWarps(); // keep the default list the same length as the live one
+    releaseAllGrabs();
+    markTablesDirty();
+  }
+  function clearNodeWarps() {
+    for (const o of nodeWarp) { o.x = 0; o.y = 0; }
+    releaseAllGrabs();
+    markTablesDirty();
+  }
+
+  // ---------------- the figure ----------------
+  // driftIdx is how far the right channel has slid against the left, in
+  // wavetable samples. Spin advances it; holding a node freezes it, so the
+  // handle can't crawl out from under your fingers while you're pulling it.
+  let driftIdx = 0;
+  let pulsePhase = 0, ampEase = 1;
+
+  // 0.30 of the short side is an un-warped unit-peak figure; a node pulled to
+  // the limit reaches ~1.7x that, which lands right about at the frame edge.
+  // This is the figure's resting size, and it is what handles, grabbing and
+  // dragging all use. Pulse breathing is applied only to the drawn trace
+  // (traceRadius): if the grab geometry breathed too, a motionless hand would
+  // pump its node's warp in and out with the pulse, and at full depth the
+  // handles would shrink to a fifth of their size.
+  function scopeRadius(w, h) { return Math.min(w, h) * 0.30; }
+  function traceRadius(w, h) { return scopeRadius(w, h) * ampEase; }
+  function tableAt(tab, idx) {
+    let i = idx % TABLE_N;
+    if (i < 0) i += TABLE_N;
+    const i0 = Math.floor(i), i1 = (i0 + 1) % TABLE_N, f = i - i0;
+    return tab[i0] * (1 - f) + tab[i1] * f;
+  }
+  function figurePoint(idx, cx, cy, r) {
+    return { x: cx + tableAt(tableL, idx) * r, y: cy - tableAt(tableR, idx + driftIdx) * r };
+  }
+  // Handles sit a little off the curve, pushed out along its normal. Without
+  // that, two nodes whose moments happen to share a crossing point land on
+  // the same pixel and "grab the nearest node" becomes a coin flip.
+  const NODE_STANDOFF = 13;
+  function nodeScreenPos(k, cx, cy, r) {
+    const idx = k * TABLE_N / nodeCount;
+    const p = figurePoint(idx, cx, cy, r);
+    const q = figurePoint(idx + 1.5, cx, cy, r);
+    const tx = q.x - p.x, ty = q.y - p.y;
+    const len = Math.hypot(tx, ty) || 1;
+    let nx = -ty / len, ny = tx / len;
+    if ((p.x - cx) * nx + (p.y - cy) * ny < 0) { nx = -nx; ny = -ny; }
+    return { x: p.x + nx * NODE_STANDOFF, y: p.y + ny * NODE_STANDOFF };
+  }
+
+  // ---------------- pinch tracking ----------------
+  // Thumb tip to index tip, measured against that hand's own palm size so it
+  // reads the same near the lens or at arm's length. Hysteresis keeps a hand
+  // held at the boundary from strobing between grabbed and released.
+  const PINCH_ON = 0.40, PINCH_OFF = 0.60;
+  const NODE_CATCH_PX = 52; // how close a pinch has to start to catch a handle
+  const roleState = { left: { pinched: false }, right: { pinched: false } };
+  const roleHands = { left: null, right: null };
+  const heldNode = { left: null, right: null };   // node index each hand holds
+  const globalDrag = { left: false, right: false }; // pinched empty space instead
+  const dragFrom = { left: null, right: null };
+  let pinchPoints = { left: null, right: null };
+
+  // A role is an identity ("the hand that holds node 3"), not a side of the
+  // screen. At rest, two hands are labelled by which side they're on. But
+  // while either hand is holding something, each keeps its role by matching
+  // to where the hands were last frame — otherwise two hands crossing would
+  // swap labels, and each held node would jump to the other hand.
+  let leftLast = null, rightLast = null; // {x, y}: mirrored palm position
+  function handPos(h) { return { x: h.mx, y: h.my != null ? h.my : h.pinchY }; }
+  function dist2(a, b) { const dx = a.x - b.x, dy = a.y - b.y; return dx * dx + dy * dy; }
+  function assignHandRoles() {
+    roleHands.left = null; roleHands.right = null;
+    const hands = latestHands;
+    // with no hands in view there's no identity to keep; the next hands to
+    // appear are labelled by side again
+    if (hands.length === 0) { leftLast = null; rightLast = null; return; }
+    if (hands.length === 1) {
+      const h = hands[0], p = handPos(h);
+      const isLeft = (leftLast && rightLast)
+        ? dist2(p, leftLast) <= dist2(p, rightLast)
+        : h.mx < 0.5;
+      if (isLeft) { roleHands.left = h; leftLast = p; }
+      else { roleHands.right = h; rightLast = p; }
+    } else if (hands.length >= 2) {
+      const [h0, h1] = hands;
+      const p0 = handPos(h0), p1 = handPos(h1);
+      const grabbing = heldNode.left != null || heldNode.right != null || globalDrag.left || globalDrag.right;
+      let h0IsLeft;
+      if (grabbing && leftLast && rightLast) {
+        h0IsLeft = dist2(p0, leftLast) + dist2(p1, rightLast) <= dist2(p0, rightLast) + dist2(p1, leftLast);
+      } else {
+        h0IsLeft = h0.mx <= h1.mx;
+      }
+      const [l, r] = h0IsLeft ? [h0, h1] : [h1, h0];
+      roleHands.left = l; roleHands.right = r;
+      leftLast = handPos(l); rightLast = handPos(r);
     }
   }
 
-  // switches which lead-voice engine's gain reaches env — all engines run
-  // continuously in the background regardless of selection, so this is just
-  // a smooth gain crossfade, never a live connect/disconnect (which would click)
-  function selectVoiceEngine() {
-    const v = waveSel.value;
-    let toOsc = 0, toFormant = 0;
-    if (v.startsWith('osc-')) {
-      toOsc = 1;
-      lastOscWaveform = v.slice(4);
-      osc.type = lastOscWaveform;
-      for (const o of harmOscs) o.type = lastOscWaveform;
-    } else if (v === 'formant') toFormant = 1;
-    const tc = 0.05;
-    oscEngineGain.gain.setTargetAtTime(toOsc, audio.currentTime, tc);
-    formantEngineGain.gain.setTargetAtTime(toFormant, audio.currentTime, tc);
+  // Maps a landmark (normalized, un-mirrored video space) to a pixel on the
+  // overlay canvas. The video is displayed object-fit: cover and mirrored, so
+  // a raw x/y is not where the finger appears on screen once the camera's
+  // aspect differs from the selected Frame — this is the same crop math
+  // drawVideoCover uses, and without it every handle sits off from the hand.
+  function handPointToCanvas(nx, ny, w, h) {
+    const sw = video.videoWidth, sh = video.videoHeight;
+    if (!sw || !sh) return { x: (1 - nx) * w, y: ny * h };
+    const scale = Math.max(w / sw, h / sh);
+    const cw = w / scale, ch = h / scale;
+    const sx = (sw - cw) / 2, sy = (sh - ch) / 2;
+    return { x: w - (nx * sw - sx) * scale, y: (ny * sh - sy) * scale };
   }
 
-  function setMix(wet) {
-    if (!audio) return;
-    // equal-power crossfade
-    dryGain.gain.setTargetAtTime(Math.cos(wet * Math.PI / 2), audio.currentTime, 0.05);
-    wetGain.gain.setTargetAtTime(Math.sin(wet * Math.PI / 2) * 1.4, audio.currentTime, 0.05);
+  function releaseGrab(role) {
+    heldNode[role] = null;
+    globalDrag[role] = false;
+    dragFrom[role] = null;
   }
+  function releaseAllGrabs() { releaseGrab('left'); releaseGrab('right'); }
+  function anyNodeHeld() { return heldNode.left != null || heldNode.right != null; }
 
-  let decayTimer = null;
-  decaySlider.addEventListener('input', () => {
-    const s = decaySlider.value / 10;
-    decayOut.textContent = s.toFixed(1) + 's';
-    if (!audio) return;
-    clearTimeout(decayTimer);
-    decayTimer = setTimeout(() => { convolver.buffer = makeImpulse(s); }, 180);
-  });
-  wetSlider.addEventListener('input', () => {
-    wetOut.textContent = wetSlider.value + '%';
-    setMix(wetSlider.value / 100);
-  });
-  glideSlider.addEventListener('input', () => {
-    glideTime = 0.015 + (glideSlider.value / 100) * 0.5;
-    glideOut.textContent = glideTime.toFixed(2) + 's';
-  });
-  echoSlider.addEventListener('input', () => {
-    echoOut.textContent = echoSlider.value + '%';
-    setEchoWet(echoSlider.value / 100);
-  });
-  echoTimeSlider.addEventListener('input', () => {
-    echoTimeOut.textContent = echoTimeSlider.value + 'ms';
-    if (audio) delayNode.delayTime.setTargetAtTime(echoTimeSlider.value / 1000, audio.currentTime, 0.05);
-  });
-  feedbackSlider.addEventListener('input', () => {
-    feedbackOut.textContent = feedbackSlider.value + '%';
-    if (audio) feedbackGain.gain.setTargetAtTime(feedbackSlider.value / 100, audio.currentTime, 0.05);
-  });
-  function setEchoWet(wet) {
-    if (!audio) return;
-    delayWetGain.gain.setTargetAtTime(wet * 0.9, audio.currentTime, 0.05);
-  }
-
-  function noteFromFreq(f) {
-    const n = Math.round(12 * Math.log2(f / 440)) + 69;
-    return NOTE_NAMES[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1);
-  }
-  function nearestScaleMidi(midi) {
-    const pcs = SCALES[scaleName].map(x => (x + rootPc) % 12);
-    let best = 69, bestDist = Infinity;
-    for (let m = Math.floor(midi) - 12; m <= Math.ceil(midi) + 12; m++) {
-      if (pcs.includes(((m % 12) + 12) % 12)) {
-        const d = Math.abs(m - midi);
-        if (d < bestDist) { bestDist = d; best = m; }
-      }
+  function nearestNode(p, cx, cy, r, taken) {
+    let best = null, bestD = NODE_CATCH_PX;
+    for (let k = 0; k < nodeCount; k++) {
+      if (k === taken) continue;
+      const q = nodeScreenPos(k, cx, cy, r);
+      const d = Math.hypot(q.x - p.x, q.y - p.y);
+      if (d < bestD) { bestD = d; best = k; }
     }
     return best;
   }
 
-  function snap(f) {
-    const midi = 12 * Math.log2(f / 440) + 69;
-    return 440 * Math.pow(2, (nearestScaleMidi(midi) - 69) / 12);
+  // ---------------- two open hands: put the waveform back ----------------
+  // Both hands held open for RESET_HOLD_S restores the node warps to whatever
+  // they were when the current shape — or saved preset — was loaded. Three
+  // guards keep it from going off by accident, since two open palms is also
+  // just what hands look like when you stop doing anything: it only arms when
+  // there is actually something to undo, it needs the pose held rather than
+  // glimpsed, and it latches so one gesture fires once instead of every frame.
+  const RESET_HOLD_S = 0.9;
+  let defaultWarps = [];
+  let resetHold = 0, resetLatched = false;
+
+  function snapshotDefaultWarps() {
+    defaultWarps = nodeWarp.map(o => ({ x: o.x, y: o.y }));
+  }
+  // Back to the loaded state, not necessarily back to zero — a saved preset
+  // can carry its own warps, and those are its default.
+  function restoreDefaultWarps() {
+    for (let k = 0; k < nodeWarp.length; k++) {
+      const d = defaultWarps[k];
+      nodeWarp[k].x = d ? d.x : 0;
+      nodeWarp[k].y = d ? d.y : 0;
+    }
+    releaseAllGrabs();
+    markTablesDirty();
+  }
+  function warpsDifferFromDefault() {
+    for (let k = 0; k < nodeWarp.length; k++) {
+      const d = defaultWarps[k];
+      const dx = d ? d.x : 0, dy = d ? d.y : 0;
+      if (Math.abs(nodeWarp[k].x - dx) > 1e-4 || Math.abs(nodeWarp[k].y - dy) > 1e-4) return true;
+    }
+    return false;
   }
 
-  // Diatonic harmonizer: lock the lead to the nearest scale tone, then step
-  // up N scale DEGREES (not semitones) so the interval breathes with the key.
-  function harmonize(f, degreesUp) {
-    const scale = SCALES[scaleName], L = scale.length;
-    const midi = nearestScaleMidi(12 * Math.log2(f / 440) + 69);
-    const rel = ((midi - rootPc) % 12 + 12) % 12;
-    let idx = scale.indexOf(rel);
-    if (idx < 0) idx = 0; // guard
-    const baseOct = Math.floor((midi - rootPc) / 12);
-    const t = idx + degreesUp;
-    const newMidi = rootPc + (baseOct + Math.floor(t / L)) * 12 + scale[((t % L) + L) % L];
-    return 440 * Math.pow(2, (newMidi - 69) / 12);
+  // A finger counts as extended when its tip sits further from the wrist than
+  // its own middle joint does. That ratio is free of both scale and rotation,
+  // so it reads the same at arm's length or right up at the lens, and at any
+  // hand angle. Four fingers only — the thumb lies across the palm at an
+  // angle that makes this particular test unreliable for it.
+  function handIsOpen(lm) {
+    const wx = lm[0].x, wy = lm[0].y;
+    const far = (i) => Math.hypot(lm[i].x - wx, lm[i].y - wy);
+    return far(8) > far(6) * 1.15 && far(12) > far(10) * 1.15
+        && far(16) > far(14) * 1.15 && far(20) > far(18) * 1.15;
   }
 
-  // "third"/"fifth" expressed as scale degrees, adapted to the scale's length
-  function harmonyDegrees() {
-    const L = SCALES[scaleName].length;
-    const third = Math.max(1, Math.round(L * 2 / 7));
-    const fifth = Math.max(third + 1, Math.round(L * 4 / 7));
-    switch (harmonyMode) {
-      case 'third': return [third];
-      case 'triad': return [third, fifth];
-      case 'choir': return [third, fifth, L]; // + octave
-      default: return [];
+  function updateResetGesture(dt) {
+    const posed = handTrackingEnabled
+      && roleHands.left && roleHands.right
+      && roleHands.left.open && roleHands.right.open
+      && !roleState.left.pinched && !roleState.right.pinched;
+    if (!posed || !warpsDifferFromDefault()) {
+      resetHold = 0;
+      resetLatched = false;
+      return;
+    }
+    resetHold += dt;
+    if (resetHold >= RESET_HOLD_S && !resetLatched) {
+      resetLatched = true;
+      restoreDefaultWarps();
+      flash('WAVEFORM RESET', 1600);
     }
   }
 
-  // ---------------- control state ----------------
-  // normalized, already mirrored to match display
-  let pitchHand = null;   // {x, y, pinch, landmarks}
-  let volHand = null;
-  let lastSeen = 0;
-  // persistent identity memory: last known position + velocity of "the pitch
-  // hand" and "the volume hand", independent of how many hands are visible
-  // right now. Roles are matched each frame against where each identity is
-  // PREDICTED to be (position + velocity), not just its last position —
-  // pure position matching can't tell "still gliding past" apart from
-  // "actually swapped" once two hands cross, since both look identical in
-  // any single frame. Velocity is what disambiguates them.
-  let lastPitchPos = null, lastVolPos = null;
-  let pitchVel = { x: 0, y: 0 }, volVel = { x: 0, y: 0 };
-  function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
-  let cur = { x: 0.5, y: 0.5, vol: 0 };
-  let showHands = false, showGuides = false, showHUD = false;
-  let hud = { active: false, freq: 0, note: '—' };
-
-  function applyControl(now) {
-    const seen = now - lastSeen < 400;
-    let targetX = cur.x, targetVol = 0;
-
-    // Requiring both hands for active control (rather than falling back to
-    // a different single-hand mapping) — switching between the two
-    // schemes turned out to be the actual source of glitches, since the
-    // same physical hand position meant a different pitch depending on
-    // whether a second hand was currently detected. With one hand only,
-    // pitch/volume/vibrato now just hold at their last value instead of
-    // jumping to an alternate formula.
-    // Pitch: right hand's vertical position (up = higher). Volume: left
-    // hand's vertical position (up = louder). Horizontal position controls
-    // nothing on either hand — which also means the old "reserve the left
-    // third for volume" compression is gone; there's no longer any reason
-    // for the two hands to fight over horizontal space, since neither
-    // hand's left/right position does anything anymore. `targetX`/`cur.x`
-    // keep their names from when pitch was x-based, but now carry the
-    // vertical reading instead.
-    if (seen && pitchHand && volHand) {
-      targetX = Math.min(1, Math.max(0, 1 - pitchHand.y));
-      targetVol = Math.pow(1 - volHand.y, 1.4) * 0.5;
-      // mute: pinch OR a closed fist on the pitch (right) hand
-      if (pitchHand.pinch || pitchHand.fingers === 0) targetVol = 0;
-    } else if (pointerActive) {
-      targetX = pointer.x;
-      targetVol = Math.pow(1 - pointer.y, 1.4) * 0.5;
+  // ---------------- pinch smoothing ----------------
+  // Landmarks jitter by a few pixels even on a still hand, and a pinch point
+  // drives a warp directly, so raw jitter is audible as wobble. A One Euro
+  // filter smooths heavily when the hand is slow (holding a bend steady) and
+  // barely at all when it's fast (a deliberate pull), so it removes the
+  // jitter without adding lag you can feel. It only steps when MediaPipe
+  // delivers a new result — the render loop runs faster than detection, and
+  // re-filtering the same sample would read as the hand stopping dead.
+  // Each new pinch starts from the raw point, so a grab lands exactly where
+  // the fingers closed.
+  const SMOOTH_MIN_CUTOFF = 0.8;  // Hz — lower is steadier at rest
+  const SMOOTH_BETA = 0.01;       // how quickly smoothing backs off with speed (per px/s)
+  const SMOOTH_D_CUTOFF = 1.0;    // Hz — smoothing on the speed estimate itself
+  const smoothState = { left: null, right: null };
+  function resetSmoothing(role) { smoothState[role] = null; }
+  function smoothPinch(role, hd, raw, dt) {
+    let s = smoothState[role];
+    if (!s) {
+      smoothState[role] = { x: raw.x, y: raw.y, dx: 0, dy: 0, src: hd, age: 0 };
+      return { x: raw.x, y: raw.y };
     }
-
-    cur.x += (targetX - cur.x) * 0.25;
-    cur.vol += (targetVol - cur.vol) * 0.2;
-
-    vibBtn.textContent = vibrato ? 'Vibrato: on' : 'Vibrato: off';
-
-    if (!audio) return;
-    let f = FMIN * Math.pow(FMAX / FMIN, Math.min(1, Math.max(0, cur.x)));
-    if (snapScale) f = snap(f);
-    osc.frequency.setTargetAtTime(f, audio.currentTime, glideTime);
-    formantSrc.frequency.setTargetAtTime(f, audio.currentTime, glideTime);
-
-    const degrees = harmonyDegrees();
-    for (let i = 0; i < harmOscs.length; i++) {
-      const on = i < degrees.length;
-      if (on) harmOscs[i].frequency.setTargetAtTime(harmonize(f, degrees[i]), audio.currentTime, glideTime + 0.01);
-      harmGains[i].gain.setTargetAtTime(on ? HARMONY_LEVELS[i] : 0, audio.currentTime, 0.09);
-    }
-    // keep total loudness steady as voices stack up
-    const headroom = 1 / (1 + degrees.length * 0.38);
-    env.gain.setTargetAtTime(cur.vol * headroom, audio.currentTime, 0.06);
-    // Vibrato: the toggle is the only control now — a fixed depth when on,
-    // nothing when off. No gesture-driven boost of any kind.
-    vibGain.gain.setTargetAtTime(vibrato ? Math.max(2, f * 0.006) : 0, audio.currentTime, 0.1);
-    sendMIDI(f, cur.vol);
-
-    if (cur.vol > 0.005) {
-      freqOut.innerHTML = f.toFixed(1) + ' <small>Hz</small>';
-      noteOut.textContent = noteFromFreq(f);
-      hud.active = true; hud.freq = f; hud.note = noteFromFreq(f);
-    } else {
-      freqOut.innerHTML = '— <small>Hz</small>';
-      noteOut.textContent = '—';
-      hud.active = false;
-    }
+    s.age += dt;
+    if (hd === s.src) return { x: s.x, y: s.y };
+    const T = Math.max(1 / 240, s.age);
+    s.age = 0; s.src = hd;
+    const alpha = (fc) => 1 / (1 + 1 / (2 * Math.PI * fc * T));
+    const ad = alpha(SMOOTH_D_CUTOFF);
+    s.dx += ad * ((raw.x - s.x) / T - s.dx);
+    s.dy += ad * ((raw.y - s.y) / T - s.dy);
+    const a = alpha(SMOOTH_MIN_CUTOFF + SMOOTH_BETA * Math.hypot(s.dx, s.dy));
+    s.x += a * (raw.x - s.x);
+    s.y += a * (raw.y - s.y);
+    return { x: s.x, y: s.y };
   }
 
-  // ---------------- recording engine (shared by WAV export + loop pedal) ----------------
-  function mergeFloat32(chunks, totalLength) {
-    const result = new Float32Array(totalLength);
-    let offset = 0;
-    for (const c of chunks) { result.set(c, offset); offset += c.length; }
-    return result;
-  }
-
-  function encodeWAV(chunksL, chunksR, totalLength, sampleRate) {
-    const L = mergeFloat32(chunksL, totalLength);
-    const R = mergeFloat32(chunksR, totalLength);
-    const blockAlign = 4; // 2 channels * 16-bit
-    const dataSize = totalLength * blockAlign;
-    const buffer = new ArrayBuffer(44 + dataSize);
-    const view = new DataView(buffer);
-    const writeStr = (offset, str) => { for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i)); };
-    writeStr(0, 'RIFF');
-    view.setUint32(4, 36 + dataSize, true);
-    writeStr(8, 'WAVE');
-    writeStr(12, 'fmt ');
-    view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true);           // PCM
-    view.setUint16(22, 2, true);           // stereo
-    view.setUint32(24, sampleRate, true);
-    view.setUint32(28, sampleRate * blockAlign, true);
-    view.setUint16(32, blockAlign, true);
-    view.setUint16(34, 16, true);          // bits per sample
-    writeStr(36, 'data');
-    view.setUint32(40, dataSize, true);
-    let offset = 44;
-    for (let i = 0; i < totalLength; i++) {
-      const l = Math.max(-1, Math.min(1, L[i]));
-      const r = Math.max(-1, Math.min(1, R[i]));
-      view.setInt16(offset, l < 0 ? l * 0x8000 : l * 0x7FFF, true); offset += 2;
-      view.setInt16(offset, r < 0 ? r * 0x8000 : r * 0x7FFF, true); offset += 2;
+  // Two tiers of gesture, told apart by where the pinch starts: on a handle
+  // it warps the waveform locally; anywhere else it becomes a global drag,
+  // vertical for pitch and horizontal for spin. Both hands work
+  // independently and a node already held can't be stolen.
+  function updateControl(w, h, dt = 1 / 60) {
+    pinchPoints.left = null; pinchPoints.right = null;
+    if (!handTrackingEnabled) {
+      // clear the roles too, or last frame's hands keep standing in for real
+      // ones and the open-hand pose could look held forever
+      roleHands.left = null; roleHands.right = null;
+      resetSmoothing('left'); resetSmoothing('right');
+      releaseAllGrabs();
+      return;
     }
-    return new Blob([buffer], { type: 'audio/wav' });
-  }
-
-  function fmtTime(seconds) {
-    const m = Math.floor(seconds / 60), s = Math.floor(seconds % 60);
-    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
-  }
-
-  // every buffer that leaves the master bus passes through here once — the
-  // loop pedal's audio capture lives here; video recording captures its
-  // audio through a separate MediaStreamAudioDestinationNode instead (see below)
-  function handleAudioProcess(e) {
-    const inL = e.inputBuffer.getChannelData(0);
-    const inR = e.inputBuffer.numberOfChannels > 1 ? e.inputBuffer.getChannelData(1) : inL;
-
-    if (loopState === 'recording') {
-      loopChunksL.push(inL.slice());
-      loopChunksR.push(inR.slice());
-      loopFrames += inL.length;
-    } else if (loopState === 'overdub') {
-      const remaining = loopLengthFrames - loopFrames;
-      if (remaining > 0) {
-        if (inL.length <= remaining) {
-          loopChunksL.push(inL.slice());
-          loopChunksR.push(inR.slice());
-          loopFrames += inL.length;
+    assignHandRoles();
+    const cx = w / 2, cy = h / 2, r = scopeRadius(w, h);
+    let warped = false;
+    for (const role of ['left', 'right']) {
+      const st = roleState[role], hd = roleHands[role];
+      if (!hd) { st.pinched = false; releaseGrab(role); resetSmoothing(role); continue; }
+      st.pinched = st.pinched ? hd.pinchRatio < PINCH_OFF : hd.pinchRatio < PINCH_ON;
+      if (!st.pinched) { releaseGrab(role); resetSmoothing(role); continue; }
+      const p = smoothPinch(role, hd, handPointToCanvas(hd.pinchX, hd.pinchY, w, h), dt);
+      pinchPoints[role] = p;
+      const other = role === 'left' ? 'right' : 'left';
+      if (heldNode[role] == null && !globalDrag[role]) {
+        const k = nearestNode(p, cx, cy, r, heldNode[other]);
+        if (k != null) {
+          heldNode[role] = k;
+          dragFrom[role] = { px: p.x, py: p.y, ox: nodeWarp[k].x, oy: nodeWarp[k].y };
         } else {
-          loopChunksL.push(inL.slice(0, remaining));
-          loopChunksR.push(inR.slice(0, remaining));
-          loopFrames += remaining;
+          globalDrag[role] = true;
+          dragFrom[role] = { px: p.x, py: p.y, pitch: logNorm(pitchHz, 40, 500), spin: spinHz / 40 };
         }
       }
-      if (loopFrames >= loopLengthFrames) finishOverdub();
+      const g = dragFrom[role];
+      if (heldNode[role] != null) {
+        const o = nodeWarp[heldNode[role]];
+        o.x = Math.max(-WARP_LIMIT, Math.min(WARP_LIMIT, g.ox + (p.x - g.px) / r));
+        o.y = Math.max(-WARP_LIMIT, Math.min(WARP_LIMIT, g.oy - (p.y - g.py) / r));
+        warped = true;
+      } else {
+        setPitchHz(logMap(clamp01(g.pitch - (p.y - g.py) / h * 1.4), 40, 500));
+        setSpinHz(clamp01(g.spin + (p.x - g.px) / w * 1.4) * 40);
+      }
+    }
+    if (warped) markTablesDirty();
+  }
+
+  // Advances the figure. Spin slides the right channel against the left;
+  // Pulse breathes the trace in and out, eased rather than snapped so the
+  // visual matches the filtered LFO rather than the raw square.
+  //
+  // The visual breathing is capped at VISUAL_PULSE_MAX_HZ. A bright red shape
+  // swelling and shrinking faster than ~3 times a second sits in the range
+  // most associated with photosensitive seizures, so above the cap the sound
+  // keeps pulsing at the full rate and only the picture slows down. While a
+  // node is held the trace eases back to full size, so it meets the handles,
+  // which never breathe.
+  const VISUAL_PULSE_MAX_HZ = 3;
+  const AMP_EASE_TAU = 0.075; // seconds; matches the old 0.2-per-frame ease at 60fps, on any frame rate
+  function advanceFigure(dt) {
+    if (!anyNodeHeld()) {
+      driftIdx = (driftIdx + spinHz * TABLE_N * dt) % TABLE_N;
+    }
+    let target = 1;
+    if (pulseHz > 0.05) {
+      pulsePhase = (pulsePhase + Math.min(pulseHz, VISUAL_PULSE_MAX_HZ) * dt) % 1;
+      if (!anyNodeHeld()) target = pulsePhase < 0.5 ? 1 : 1 - pulseDepth;
+    }
+    ampEase += (target - ampEase) * (1 - Math.exp(-dt / AMP_EASE_TAU));
+  }
+
+  // ---------------- MediaPipe Hands ----------------
+  let handsModel = null;
+  function initHands() {
+    handsModel = new Hands({ locateFile: (f) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4/${f}` });
+    handsModel.setOptions({ maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.6, minTrackingConfidence: 0.5 });
+    handsModel.onResults((results) => {
+      const lms = results.multiHandLandmarks || [];
+      latestHands = lms.map(lm => {
+        const thumb = lm[4], index = lm[8];
+        // palm size (wrist -> middle-finger MCP) normalizes the pinch, so the
+        // gesture reads identically near the lens and at arm's length
+        const palm = Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y) || 1e-6;
+        const gap = Math.hypot(thumb.x - index.x, thumb.y - index.y);
+        return {
+          open: handIsOpen(lm),                   // fingers extended — the reset pose
+          mx: 1 - lm[9].x,                        // mirrored palm x — used only to decide left/right role
+          my: lm[9].y,                            // palm y — keeps each hand's role while hands cross
+          pinchX: (thumb.x + index.x) / 2,        // raw video space; handPointToCanvas mirrors and crops
+          pinchY: (thumb.y + index.y) / 2,
+          pinchRatio: gap / palm,
+        };
+      });
+    });
+  }
+  let handsRunning = false;
+  async function handsDetectLoop() {
+    if (handsRunning && video.readyState >= 2 && video.videoWidth) {
+      try { await handsModel.send({ image: video }); } catch (e) { /* transient frame errors are fine to skip */ }
+    }
+    requestAnimationFrame(handsDetectLoop);
+  }
+
+  // ---------------- visualization ----------------
+  // Render resolution. All layout, gesture and drawing maths stays in CSS
+  // pixels (viewW x viewH); only the canvases' backing stores are bigger, by
+  // renderScale. The scale is chosen for a fixed pixel budget of about one
+  // 1080p frame, so every Frame records at roughly 1080x1920 / 1440x1440 /
+  // 1920x1080 and the drawing cost is the same whichever is selected. Low
+  // Power drops back to 1:1.
+  // Two things don't follow the canvas transform and are scaled by hand:
+  // shadowBlur and ctx.filter blur radii.
+  const RENDER_PIXELS = 1920 * 1080;
+  const MAX_RENDER_SCALE = 5;
+  // The camera lens layer gets its own, lower scale. Re-filtering a ~1080p
+  // video frame every frame was by far the most expensive thing on the page,
+  // and stylised front-camera footage gains little from it — the thin trace
+  // is what needs the pixels. Recording scales the lens layer up underneath
+  // the full-resolution overlay.
+  const LENS_MAX_SCALE = 1;
+  let renderScale = 1, lensScale = 1, viewW = 0, viewH = 0;
+  function resizeCanvas() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    viewW = w; viewH = h;
+    renderScale = (!w || !h || lowPowerMode) ? 1
+      : Math.max(1, Math.min(MAX_RENDER_SCALE, Math.sqrt(RENDER_PIXELS / (w * h))));
+    const dw = Math.round(w * renderScale), dh = Math.round(h * renderScale);
+    viz.width = dw; viz.height = dh;
+    lensScale = Math.min(renderScale, LENS_MAX_SCALE);
+    fx.width = Math.round(w * lensScale); fx.height = Math.round(h * lensScale);
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  // ---------------- the scope trace ----------------
+  // Drawn from the same two wavetables that generate the sound, rather than
+  // read back out of an analyser. That is deliberate: an analyser buffer has
+  // no known phase origin, so handles computed from the tables could sit off
+  // the curve read from the output. Same maths, same figure, guaranteed
+  // registration between what you grab and what you see.
+  const DRAW_STEPS = 640;
+  const TRAIL_FADE = 0.14; // per-frame erase — higher is a shorter tail
+  let trailCanvas = null, tctx = null;
+  function ensureTrail(w, h) {
+    if (!trailCanvas) { trailCanvas = document.createElement('canvas'); tctx = trailCanvas.getContext('2d'); }
+    if (trailCanvas.width !== w || trailCanvas.height !== h) { trailCanvas.width = w; trailCanvas.height = h; }
+  }
+
+  function drawScope(w, h, color) {
+    const cx = w / 2, cy = h / 2, r = scopeRadius(w, h), rt = traceRadius(w, h);
+    const S = renderScale;
+    // Phosphor persistence: instead of redrawing a stack of past frames
+    // (which is what killed the old Tunnel overlay), the trail canvas is
+    // erased a little each frame and drawn onto once. Cost is one composite,
+    // flat regardless of how long the tail looks.
+    const trail = !lowPowerMode;
+    let ctx = vctx;
+    if (trail) {
+      ensureTrail(viz.width, viz.height);
+      ctx = tctx;
+      tctx.setTransform(1, 0, 0, 1, 0, 0);
+      tctx.globalCompositeOperation = 'destination-out';
+      tctx.fillStyle = 'rgba(0,0,0,' + TRAIL_FADE + ')';
+      tctx.fillRect(0, 0, trailCanvas.width, trailCanvas.height);
+      tctx.globalCompositeOperation = 'source-over';
+      tctx.setTransform(S, 0, 0, S, 0, 0);
+    }
+    ctx.save();
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.shadowColor = color;
+    ctx.shadowBlur = lowPowerMode ? 0 : 10 * S;
+    ctx.beginPath();
+    for (let i = 0; i <= DRAW_STEPS; i++) {
+      const p = figurePoint(i * TABLE_N / DRAW_STEPS, cx, cy, rt);
+      i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y);
+    }
+    ctx.stroke();
+    ctx.restore();
+    if (trail) vctx.drawImage(trailCanvas, 0, 0, w, h);
+    drawHandles(cx, cy, r, color);
+    drawResetRing(cx, cy, w, h, color);
+  }
+
+  // A ring closing around the figure while the open-hand pose is held, so the
+  // gesture is visible on camera and abandonable before it fires. One stroke,
+  // and only while the pose is actually being held.
+  function drawResetRing(cx, cy, w, h, color) {
+    if (resetHold <= 0) return;
+    const t = Math.min(1, resetHold / RESET_HOLD_S);
+    vctx.save();
+    vctx.globalAlpha = 0.55 + 0.35 * t;
+    vctx.strokeStyle = color;
+    vctx.lineWidth = 3;
+    vctx.lineCap = 'round';
+    vctx.shadowColor = color;
+    vctx.shadowBlur = lowPowerMode ? 0 : 8 * renderScale;
+    vctx.beginPath();
+    vctx.arc(cx, cy, Math.min(w, h) * 0.44, -Math.PI / 2, -Math.PI / 2 + t * Math.PI * 2);
+    vctx.stroke();
+    vctx.restore();
+  }
+
+  // Handles and pinch dots go straight onto the overlay canvas, never into
+  // the trail — a smeared handle would be a worse grab target than a crisp
+  // one. At most nodeCount + 2 small fills a frame.
+  function drawHandles(cx, cy, r, color) {
+    vctx.save();
+    vctx.fillStyle = color;
+    vctx.shadowColor = color;
+    vctx.shadowBlur = lowPowerMode ? 0 : 6 * renderScale;
+    for (let k = 0; k < nodeCount; k++) {
+      const p = nodeScreenPos(k, cx, cy, r);
+      const held = heldNode.left === k || heldNode.right === k;
+      const warped = nodeWarp[k].x !== 0 || nodeWarp[k].y !== 0;
+      vctx.globalAlpha = held ? 0.95 : (warped ? 0.7 : 0.42);
+      vctx.beginPath();
+      vctx.arc(p.x, p.y, held ? 7.5 : 4.5, 0, Math.PI * 2);
+      vctx.fill();
+    }
+    for (const role of ['left', 'right']) {
+      const p = pinchPoints[role];
+      if (!p) continue;
+      vctx.globalAlpha = (heldNode[role] != null || globalDrag[role]) ? 0.9 : 0.45;
+      vctx.beginPath();
+      vctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+      vctx.fill();
+    }
+    vctx.restore();
+  }
+
+  // As saturation drops, lightness rises toward white — so dragging
+  // Saturation to 0 genuinely reaches white/near-white regardless of hue,
+  // rather than a fixed mid-gray. At full saturation this matches the
+  // original punchy default (54% lightness) exactly, so nothing changes
+  // for anyone who never touches the new slider.
+  function overlayBaseColor() {
+    const sat = +overlaySatSlider.value;
+    const baseLight = 54;
+    const light = baseLight + (1 - sat / 100) * (98 - baseLight);
+    return hueToHex(+overlayHueSlider.value, sat, light);
+  }
+  function overlayColor() { return overlayBaseColor(); }
+
+  // ---------------- Guidance HUD ----------------
+  // Preset-discovery matching is gone with the old technique presets: shapes
+  // are wavetables, and "how close are two wavetables" has no honest answer
+  // worth putting on screen. The HUD just reports the live state.
+  let guidanceLastTick = 0;
+  function hexToRgb(hex) {
+    const h = hex.replace('#', '');
+    return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) };
+  }
+  function guidanceTick(now) {
+    if (!guidanceOn) { guidanceHud.classList.remove('show'); return; }
+    guidanceHud.classList.add('show');
+    if (now - guidanceLastTick < 100) return; // ~10 updates/sec is imperceptibly different and far cheaper
+    guidanceLastTick = now;
+    const warps = nodeWarp.filter(o => o.x !== 0 || o.y !== 0).length;
+    guidanceHud.innerHTML = '<div>' + activeShape.label + '</div>'
+      + '<div class="hud-dim">Pitch: ' + Math.round(pitchHz) + ' Hz</div>'
+      + '<div class="hud-dim">Spin: ' + spinHz.toFixed(1) + ' Hz</div>'
+      + (pulseHz > 0.05 ? '<div class="hud-dim">Pulse: ' + pulseHz.toFixed(1) + ' Hz</div>' : '')
+      + (warps ? '<div class="hud-dim">Warped nodes: ' + warps + '</div>' : '');
+  }
+
+  let freqData = null;
+  function drawViz(now) {
+    const w = viewW, h = viewH;
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+    vctx.clearRect(0, 0, viz.width, viz.height);
+    if (!w || !h || !audio) return;
+    vctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
+
+    guidanceTick(now);
+    drawScope(w, h, overlayColor());
+
+    // spectrum strip flush along the bottom edge — follows the same tint
+    // hue as the trace, so there's one color knob, not two
+    if (showSpectrum) {
+      const barRgb = hexToRgb(overlayBaseColor());
+      const barRGB = `${barRgb.r},${barRgb.g},${barRgb.b}`;
+      if (!freqData) freqData = new Uint8Array(analyser.frequencyBinCount); // reused, not reallocated per frame
+      analyser.getByteFrequencyData(freqData);
+      const barCount = 40, barW = w / barCount, baseY = h;
+      const centerIdx = (barCount - 1) / 2, maxDist = centerIdx;
+      for (let i = 0; i < barCount; i++) {
+        // low frequencies at both outer edges, highs meeting in the middle
+        const t = 1 - Math.abs(i - centerIdx) / maxDist;
+        const idx = Math.floor(t * freqData.length * 0.5);
+        const v = freqData[idx] / 255;
+        const barH = v * h * 0.12;
+        vctx.fillStyle = `rgba(${barRGB},${0.35 + v * 0.5})`;
+        vctx.fillRect(i * barW + 1, baseY - barH, barW - 2, barH);
+      }
     }
   }
 
-  // ---- whole-performance recorder -> video (audio + everything on screen) ----
-  const recordCanvas = document.createElement('canvas'); // offscreen; never appended to the DOM
+  // ---------------- transport: play / pause ----------------
+  let engineStarted = false;
+  let mainLoopHandle = null;
+
+  async function startCamera() {
+    const dims = currentAspectDims();
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: dims.width }, height: { ideal: dims.height } },
+      audio: false,
+    });
+    video.srcObject = stream;
+    await video.play();
+  }
+
+  // Re-requests the live camera track's dimensions to match whichever Frame
+  // is now selected, so 9:16/1:1/16:9 each crop as little as possible
+  // instead of all three cropping a single fixed square-ish request. Uses
+  // applyConstraints on the existing track — no permission re-prompt, no
+  // need to tear down and reacquire the stream.
+  function updateCameraAspect() {
+    const track = video.srcObject && video.srcObject.getVideoTracks && video.srcObject.getVideoTracks()[0];
+    if (!track) return; // camera not running yet — startCamera() will use the right dims when it does start
+    const dims = currentAspectDims();
+    track.applyConstraints({ width: { ideal: dims.width }, height: { ideal: dims.height } }).catch(() => {
+      // some cameras/browsers reject certain constraint combinations — safe to ignore, existing feed keeps playing
+    });
+  }
+
+  // Draws a video/image source into a destination rect using the same
+  // center-crop math as CSS object-fit:cover, so canvas drawImage calls
+  // never stretch a source whose aspect ratio doesn't match the destination
+  // (plain <video> display already gets this for free from CSS; canvas
+  // drawImage does not, unless we compute the crop ourselves).
+  function drawVideoCover(ctx, source, dw, dh) {
+    const sw = source.videoWidth || source.width, sh = source.videoHeight || source.height;
+    if (!sw || !sh) { ctx.drawImage(source, 0, 0, dw, dh); return; }
+    const scale = Math.max(dw / sw, dh / sh);
+    const cw = dw / scale, ch = dh / scale;
+    const sx = (sw - cw) / 2, sy = (sh - ch) / 2;
+    ctx.drawImage(source, sx, sy, cw, ch, 0, 0, dw, dh);
+  }
+
+  // ---------------- video lens pipeline (Canvas 2D, ported from the original) ----------------
+  const bloomBuf = document.createElement('canvas');
+  const bloomCtx = bloomBuf.getContext('2d');
+  // full-resolution snapshot of fx, for the passes that re-filter it
+  function syncPostBuf() {
+    if (postBuf.width !== fx.width || postBuf.height !== fx.height) { postBuf.width = fx.width; postBuf.height = fx.height; }
+    postCtx.clearRect(0, 0, postBuf.width, postBuf.height);
+    postCtx.drawImage(fx, 0, 0);
+  }
+  function renderLens() {
+    if (currentLens === 'none' || video.readyState < 2) return;
+    const w = viewW, h = viewH;
+    if (!w || !h) return;
+    const lw = Math.round(w * lensScale), lh = Math.round(h * lensScale);
+    if (fx.width !== lw || fx.height !== lh) { fx.width = lw; fx.height = lh; }
+    // draw in CSS pixels like the overlay; postBuf copies are fx-sized and
+    // are drawn back with an explicit w x h so the transform maps them 1:1
+    fctx.setTransform(lensScale, 0, 0, lensScale, 0, 0);
+
+    if (currentLens === 'filmnoir') {
+      // Noir: plain, understated — grayscale, medium contrast, no bloom/tint.
+      fctx.filter = 'grayscale(1) contrast(1.2) brightness(1.02)';
+      drawVideoCover(fctx, video, w, h);
+      fctx.filter = 'none';
+    } else if (currentLens === 'glow') {
+      // Haunt: high-contrast B&W base plus a blurred, screened bloom pass.
+      fctx.globalCompositeOperation = 'source-over'; fctx.globalAlpha = 1;
+      fctx.filter = 'grayscale(1) contrast(1.6) brightness(1.05)';
+      drawVideoCover(fctx, video, w, h);
+      fctx.filter = 'none';
+      // The bloom is rendered at 1:1 CSS resolution and scaled up: it's a
+      // blur, so it loses nothing, and a full-res blur would cost ~6x more.
+      if (bloomBuf.width !== w || bloomBuf.height !== h) { bloomBuf.width = w; bloomBuf.height = h; }
+      bloomCtx.filter = 'grayscale(1) contrast(2.4) brightness(1.35) blur(6px)';
+      drawVideoCover(bloomCtx, video, w, h);
+      bloomCtx.filter = 'none';
+      fctx.globalCompositeOperation = 'screen'; fctx.globalAlpha = 0.6;
+      fctx.drawImage(bloomBuf, 0, 0, w, h);
+      fctx.globalCompositeOperation = 'source-over'; fctx.globalAlpha = 1;
+    } else if (currentLens === 'redblack') {
+      // Crimson: grayscale + adjustable-hue duotone (multiply) + a second contrast pass.
+      fctx.globalCompositeOperation = 'source-over'; fctx.globalAlpha = 1;
+      fctx.filter = 'grayscale(1) contrast(2.4) brightness(1.02)';
+      drawVideoCover(fctx, video, w, h);
+      fctx.filter = 'none';
+      fctx.globalCompositeOperation = 'multiply';
+      fctx.fillStyle = hueToHex(+crimsonHueSlider.value);
+      fctx.fillRect(0, 0, w, h);
+      fctx.globalCompositeOperation = 'source-over';
+      syncPostBuf();
+      fctx.filter = 'contrast(1.35) saturate(1.2)';
+      fctx.drawImage(postBuf, 0, 0, w, h);
+      fctx.filter = 'none';
+    } else if (currentLens === 'duotone') {
+      // Duotone: grayscale base, multiply by the highlight color (mainly
+      // tints the light areas, since multiplying by black stays black),
+      // then screen-blend the shadow color in (mainly tints the dark areas,
+      // since screening white stays near-white) — the classic two-tone map.
+      fctx.globalCompositeOperation = 'source-over'; fctx.globalAlpha = 1;
+      fctx.filter = 'grayscale(1) contrast(1.2) brightness(1.05)';
+      drawVideoCover(fctx, video, w, h);
+      fctx.filter = 'none';
+      fctx.globalCompositeOperation = 'multiply';
+      fctx.fillStyle = hueToHex(+duoHighlightHueSlider.value, 80, 62);
+      fctx.fillRect(0, 0, w, h);
+      fctx.globalCompositeOperation = 'screen';
+      fctx.fillStyle = hueToHex(+duoShadowHueSlider.value, 75, 28);
+      fctx.fillRect(0, 0, w, h);
+      fctx.globalCompositeOperation = 'source-over';
+    }
+
+    // brightness/contrast sliders, applied on top of whichever lens just rendered
+    if (+brightnessSlider.value !== 100 || +contrastSlider.value !== 100) {
+      syncPostBuf();
+      fctx.clearRect(0, 0, w, h);
+      fctx.filter = camFilterStr;
+      fctx.drawImage(postBuf, 0, 0, w, h);
+      fctx.filter = 'none';
+    }
+  }
+
+  let lastFrameAt = 0;
+  function mainLoop(now) {
+    const dt = lastFrameAt ? Math.min(0.1, (now - lastFrameAt) / 1000) : 0;
+    lastFrameAt = now;
+    // catches fullscreen and Frame changes as well as window resizes
+    if (stage.clientWidth !== viewW || stage.clientHeight !== viewH) resizeCanvas();
+    const w = viewW, h = viewH; // CSS pixels: all gesture maths lives here
+    advanceFigure(dt);
+    updateControl(w, h, dt);
+    updateResetGesture(dt); // after updateControl, which is what fills in the hand roles
+    serviceTables(now);
+    renderLens();
+    drawViz(now);
+    if (isVideoRecording) compositeRecordFrame();
+    mainLoopHandle = requestAnimationFrame(mainLoop);
+  }
+
+  const FADE_IN_S = 0.25, FADE_OUT_S = 0.2;
+
+  async function startEngine() {
+    if (!engineStarted) {
+      initAudio();
+      updateCamFilter();
+      let cameraOk = false;
+      try {
+        await startCamera();
+        cameraOk = true;
+      } catch (e) {
+        flash('CAMERA UNAVAILABLE — PINCH CONTROL OFF', 3500);
+      }
+      if (cameraOk) {
+        try {
+          initHands();
+          handsRunning = true;
+          handsDetectLoop();
+        } catch (e) {
+          flash('HAND TRACKING UNAVAILABLE — PINCH CONTROL OFF', 3500);
+          handTrackingEnabled = false;
+        }
+      }
+      if (!cameraOk) {
+        handTrackingEnabled = false;
+      }
+      resizeCanvas();
+      requestAnimationFrame(mainLoop);
+      engineStarted = true;
+    }
+    await audio.resume();
+    const now = audio.currentTime;
+    masterGain.gain.cancelScheduledValues(now);
+    masterGain.gain.setValueAtTime(masterGain.gain.value, now);
+    masterGain.gain.linearRampToValueAtTime(masterVolBase, now + FADE_IN_S);
+    playBtn.textContent = '⏸ Pause';
+    veil.classList.add('hidden');
+  }
+  async function pauseEngine() {
+    if (audio) {
+      const now = audio.currentTime;
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.setValueAtTime(masterGain.gain.value, now);
+      masterGain.gain.linearRampToValueAtTime(0, now + FADE_OUT_S);
+      await new Promise((res) => setTimeout(res, FADE_OUT_S * 1000 + 20));
+      await audio.suspend();
+    }
+    playBtn.textContent = '▶ Play';
+  }
+
+  playBtn.addEventListener('click', async () => {
+    if (!engineStarted || audio.state === 'suspended') await startEngine();
+    else await pauseEngine();
+  });
+  beginBtn.addEventListener('click', () => playBtn.click());
+
+  // ---------------- fullscreen ----------------
+  fullscreenBtn.addEventListener('click', () => {
+    if (!document.fullscreenElement) stage.requestFullscreen().catch(() => {});
+    else document.exitFullscreen();
+  });
+
+  // ---------------- video recording (canvas + audio -> webm) ----------------
+  const recordCanvas = document.createElement('canvas');
   const recordCtx = recordCanvas.getContext('2d');
   let isVideoRecording = false;
   let mediaRecorder = null, recordedChunks = [], recordMimeType = 'video/webm';
   let audioDestNode = null;
+  let recTimerHandle = null, recStartedAt = 0, recUrl = null;
 
   function pickRecordMimeType() {
-    const candidates = [
-      'video/webm;codecs=vp9,opus',
-      'video/webm;codecs=vp8,opus',
-      'video/webm',
-      'video/mp4'
-    ];
+    const candidates = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
     for (const c of candidates) {
       if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(c)) return c;
     }
     return 'video/webm';
   }
 
-  // composites exactly what's currently visible in the stage — the active
-  // lens (or raw feed) plus the overlay canvas (hand skeleton, guides, HUD,
-  // any Overlay effect) — into one offscreen canvas each frame while
-  // recording, so captureStream() sees the same picture the player sees
   function compositeRecordFrame() {
-    const w = overlay.width, h = overlay.height;
+    const w = viz.width, h = viz.height;
     if (!w || !h) return;
     if (recordCanvas.width !== w || recordCanvas.height !== h) { recordCanvas.width = w; recordCanvas.height = h; }
     recordCtx.clearRect(0, 0, w, h);
-    // both <video> and #fx store raw, unmirrored bitmaps — their on-screen
-    // mirroring is a CSS transform only, so mirror here to match what's
-    // actually shown (same mirror-at-copy-step fix used elsewhere in the pipeline)
-    recordCtx.save();
-    recordCtx.translate(w, 0);
-    recordCtx.scale(-1, 1);
-    recordCtx.drawImage(currentFilter === 'none' ? video : fx, 0, 0, w, h);
-    recordCtx.restore();
-    // the overlay canvas is already in correct display orientation
-    recordCtx.drawImage(overlay, 0, 0, w, h);
+    if (cameraVisible) {
+      recordCtx.save();
+      recordCtx.translate(w, 0);
+      recordCtx.scale(-1, 1);
+      if (currentLens === 'none') {
+        recordCtx.filter = camFilterStr;
+        drawVideoCover(recordCtx, video, w, h);
+        recordCtx.filter = 'none';
+      } else {
+        // fx already has the lens + brightness/contrast baked in
+        recordCtx.drawImage(fx, 0, 0, w, h);
+      }
+      recordCtx.restore();
+    } else {
+      recordCtx.fillStyle = '#0a0a0a';
+      recordCtx.fillRect(0, 0, w, h);
+    }
+    recordCtx.drawImage(viz, 0, 0, w, h);
   }
 
-  function startVideoRecording() {
-    const w = stage.clientWidth, h = stage.clientHeight;
-    recordCanvas.width = w; recordCanvas.height = h;
+  function fmtRecTime(s) {
+    const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+    return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+  }
+
+  async function startVideoRecording() {
+    if (!engineStarted) await startEngine();
+    // the recording is the full-resolution canvas, not the CSS size
+    recordCanvas.width = viz.width; recordCanvas.height = viz.height;
     audioDestNode = audio.createMediaStreamDestination();
-    compressor.connect(audioDestNode); // post-limiter, so the exported audio doesn't clip
+    compressor.connect(audioDestNode);
     const canvasStream = recordCanvas.captureStream(30);
-    const combined = new MediaStream([
-      ...canvasStream.getVideoTracks(),
-      ...audioDestNode.stream.getAudioTracks()
-    ]);
+    const combined = new MediaStream([...canvasStream.getVideoTracks(), ...audioDestNode.stream.getAudioTracks()]);
     recordMimeType = pickRecordMimeType();
     recordedChunks = [];
-    mediaRecorder = new MediaRecorder(combined, { mimeType: recordMimeType });
-    mediaRecorder.ondataavailable = e => { if (e.data && e.data.size) recordedChunks.push(e.data); };
-    mediaRecorder.onstop = finalizeVideoRecording;
+    // browsers default to a low bitrate that smears a thin bright trace at 1080p
+    mediaRecorder = new MediaRecorder(combined, { mimeType: recordMimeType, videoBitsPerSecond: 10_000_000 });
+    mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size) recordedChunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      const blob = new Blob(recordedChunks, { type: recordMimeType.split(';')[0] });
+      if (recUrl) URL.revokeObjectURL(recUrl);
+      recUrl = URL.createObjectURL(blob);
+      recDownload.href = recUrl;
+      recDownload.download = 'aetherwave-session.' + (recordMimeType.includes('mp4') ? 'mp4' : 'webm');
+      recDownload.style.display = 'inline-block';
+    };
     mediaRecorder.start();
-
     isVideoRecording = true;
-    sessionStartedAt = performance.now();
+    recStartedAt = performance.now();
     recordBtn.textContent = '■ Stop';
     recordBtn.classList.add('active-rec');
-    sessionDownload.style.display = 'none';
     recTimerHandle = setInterval(() => {
-      recTimer.textContent = fmtTime((performance.now() - sessionStartedAt) / 1000);
+      recTimer.textContent = fmtRecTime((performance.now() - recStartedAt) / 1000);
     }, 250);
   }
-
   function stopVideoRecording() {
     isVideoRecording = false;
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+    if (audioDestNode) { try { compressor.disconnect(audioDestNode); } catch (e) {} audioDestNode = null; }
     clearInterval(recTimerHandle);
     recordBtn.textContent = '● Record';
     recordBtn.classList.remove('active-rec');
-    if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
   }
-
-  function finalizeVideoRecording() {
-    const duration = (performance.now() - sessionStartedAt) / 1000;
-    if (audioDestNode) { try { compressor.disconnect(audioDestNode); } catch (e) {} audioDestNode = null; }
-    if (recordedChunks.length) {
-      const blob = new Blob(recordedChunks, { type: recordMimeType });
-      if (sessionUrl) URL.revokeObjectURL(sessionUrl);
-      sessionUrl = URL.createObjectURL(blob);
-      const ext = recordMimeType.includes('mp4') ? 'mp4' : 'webm';
-      sessionDownload.href = sessionUrl;
-      sessionDownload.download = 'aetherwave-video-' + Date.now() + '.' + ext;
-      sessionDownload.textContent = 'Download Video (' + fmtTime(duration) + ') ⤓';
-      sessionDownload.style.display = 'inline-flex';
-    }
-    recordedChunks = [];
-  }
-
-  recordBtn.addEventListener('click', async () => {
-    if (!audio) initAudio();
-    if (audio.state === 'suspended') await audio.resume();
-    isVideoRecording ? stopVideoRecording() : startVideoRecording();
-  });
-
-  // ---- loop pedal (record -> loop -> overdub, phase-locked) ----
-  function startLoopRecording() {
-    loopChunksL = []; loopChunksR = []; loopFrames = 0;
-    loopState = 'recording';
-    loopBtn.textContent = '■ Stop & Loop';
-    loopBtn.classList.add('active-rec');
-    clearLoopBtn.disabled = true;
-  }
-
-  function buildLoopDownload() {
-    const blob = encodeWAV(loopChunksL, loopChunksR, loopLengthFrames, audio.sampleRate);
-    if (loopUrl) URL.revokeObjectURL(loopUrl);
-    loopUrl = URL.createObjectURL(blob);
-    loopDownload.href = loopUrl;
-    loopDownload.download = 'aetherwave-loop-' + Date.now() + '.wav';
-    loopDownload.textContent = 'Download Loop (' + fmtTime(loopLengthFrames / audio.sampleRate) + ') ⤓';
-    loopDownload.style.display = 'inline-flex';
-  }
-
-  // (re)starts loop playback at a given phase offset so overdubs stay in time
-  // instead of jumping back to the top of the loop
-  function playLoopFrom(offsetSeconds) {
-    if (loopSource) { try { loopSource.stop(); } catch (e) {} }
-    const buf = audio.createBuffer(2, loopLengthFrames, audio.sampleRate);
-    buf.getChannelData(0).set(mergeFloat32(loopChunksL, loopLengthFrames));
-    buf.getChannelData(1).set(mergeFloat32(loopChunksR, loopLengthFrames));
-    loopSource = audio.createBufferSource();
-    loopSource.buffer = buf;
-    loopSource.loop = true;
-    loopSource.loopStart = 0;
-    loopSource.loopEnd = loopDuration;
-    loopSource.connect(loopBus);
-    const startOffset = loopDuration > 0 ? offsetSeconds % loopDuration : 0;
-    loopSource.start(audio.currentTime, startOffset);
-    loopStartCtxTime = audio.currentTime - startOffset;
-  }
-
-  function stopLoopRecordingAndPlay() {
-    loopLengthFrames = loopFrames;
-    loopDuration = loopLengthFrames / audio.sampleRate;
-    loopState = 'playing';
-    loopBtn.textContent = '◐ Overdub';
-    loopBtn.classList.remove('active-rec');
-    clearLoopBtn.disabled = false;
-    playLoopFrom(0);
-    buildLoopDownload();
-  }
-
-  function startOverdub() {
-    loopChunksL = []; loopChunksR = []; loopFrames = 0;
-    loopState = 'overdub';
-    loopBtn.textContent = '● Overdubbing…';
-    loopBtn.disabled = true;
-    loopBtn.classList.add('active-rec');
-  }
-
-  function finishOverdub() {
-    const phase = (audio.currentTime - loopStartCtxTime) % loopDuration;
-    playLoopFrom(phase);
-    buildLoopDownload();
-    loopState = 'playing';
-    loopBtn.disabled = false;
-    loopBtn.textContent = '◐ Overdub';
-    loopBtn.classList.remove('active-rec');
-  }
-
-  function clearLoop() {
-    if (loopSource) { try { loopSource.stop(); } catch (e) {} loopSource = null; }
-    loopState = 'idle';
-    loopLengthFrames = 0; loopFrames = 0;
-    loopChunksL = []; loopChunksR = [];
-    loopBtn.textContent = '● Record Loop';
-    loopBtn.disabled = false;
-    loopBtn.classList.remove('active-rec');
-    clearLoopBtn.disabled = true;
-    loopDownload.style.display = 'none';
-  }
-
-  loopBtn.addEventListener('click', async () => {
-    if (!audio) initAudio();
-    if (audio.state === 'suspended') await audio.resume();
-    if (loopState === 'idle') startLoopRecording();
-    else if (loopState === 'recording') stopLoopRecordingAndPlay();
-    else if (loopState === 'playing') startOverdub();
-    // 'overdub': button is disabled mid-pass, click ignored
-  });
-  clearLoopBtn.addEventListener('click', clearLoop);
-
-  // ---- Web MIDI output ----
-  function populateMIDIOutputs() {
-    midiOutSel.innerHTML = '';
-    const outs = [...midiAccess.outputs.values()];
-    for (const o of outs) {
-      const opt = document.createElement('option');
-      opt.value = o.id; opt.textContent = o.name;
-      midiOutSel.appendChild(opt);
-    }
-    midiOut = outs.length ? outs[0] : null;
-    if (midiOut) midiOutSel.value = midiOut.id;
-  }
-  midiOutSel.addEventListener('change', () => {
-    midiOut = (midiAccess && midiAccess.outputs.get(midiOutSel.value)) || null;
-  });
-
-  midiBtn.addEventListener('click', async () => {
-    if (!midiEnabled) {
-      if (!navigator.requestMIDIAccess) { flash('WEB MIDI NOT SUPPORTED IN THIS BROWSER'); return; }
-      try {
-        if (!midiAccess) {
-          midiAccess = await navigator.requestMIDIAccess();
-          midiAccess.onstatechange = populateMIDIOutputs;
-          populateMIDIOutputs();
-        }
-      } catch (e) { flash('MIDI ACCESS DENIED'); return; }
-      if (!midiOut) { flash('NO MIDI OUTPUT DEVICES FOUND'); return; }
-      midiEnabled = true;
-    } else {
-      midiEnabled = false;
-      if (midiNoteOn && midiOut) { midiOut.send([0x80, midiBaseNote, 0]); midiNoteOn = false; }
-    }
-    midiBtn.setAttribute('aria-pressed', midiEnabled);
-    midiBtn.textContent = 'MIDI Out: ' + (midiEnabled ? 'on' : 'off');
-    midiOutSel.style.display = midiEnabled ? 'inline-block' : 'none';
-  });
-
-  function sendMIDI(f, vol) {
-    if (!midiEnabled || !midiOut) return;
-    const active = vol > 0.02;
-    if (active && !midiNoteOn) {
-      midiBaseNote = Math.max(0, Math.min(127, Math.round(12 * Math.log2(f / 440) + 69)));
-      midiOut.send([0x90, midiBaseNote, 100]);
-      midiOut.send([0xE0, 0, 64]); // center pitch bend
-      midiNoteOn = true;
-    } else if (!active && midiNoteOn) {
-      midiOut.send([0x80, midiBaseNote, 0]);
-      midiNoteOn = false;
-    }
-    if (midiNoteOn) {
-      const midiFloat = 12 * Math.log2(f / 440) + 69;
-      let cents = (midiFloat - midiBaseNote) * 100;
-      if (Math.abs(cents) > MIDI_BEND_SEMITONES * 100) {
-        midiOut.send([0x80, midiBaseNote, 0]);
-        midiBaseNote = Math.max(0, Math.min(127, Math.round(midiFloat)));
-        midiOut.send([0x90, midiBaseNote, 100]);
-        cents = (midiFloat - midiBaseNote) * 100;
-      }
-      const bendNorm = Math.max(-1, Math.min(1, cents / (MIDI_BEND_SEMITONES * 100)));
-      const bend14 = Math.round((bendNorm * 0.5 + 0.5) * 16383);
-      midiOut.send([0xE0, bend14 & 0x7F, (bend14 >> 7) & 0x7F]);
-      const ccVol = Math.max(0, Math.min(127, Math.round((vol / 0.5) * 127)));
-      midiOut.send([0xB0, 7, ccVol]);
-    }
-  }
-
-  // ---------------- MediaPipe hands ----------------
-  const HAND_EDGES = [
-    [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
-    [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]
-  ];
-  let hands = null, tracking = false, busy = false;
-
-  function initHands() {
-    hands = new Hands({
-      locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4/${f}`
-    });
-    hands.setOptions({
-      maxNumHands: 2,
-      modelComplexity: 1,
-      minDetectionConfidence: 0.6,
-      minTrackingConfidence: 0.5
-    });
-    hands.onResults(onResults);
-  }
-
-  function onResults(results) {
-    const lms = results.multiHandLandmarks || [];
-    if (lms.length === 0) {
-      pitchHand = volHand = null; handsOut.textContent = 'searching…'; setHandDots(0);
-      lastPitchPos = lastVolPos = null; // full hand loss also resets identity memory
-      pitchVel = { x: 0, y: 0 }; volVel = { x: 0, y: 0 };
-      return;
-    }
-
-    // mirror x so it matches the mirrored video
-    const parsed = lms.map(lm => {
-      const palm = lm[9]; // middle-finger base ≈ palm center
-      const wrist = lm[0];
-      const thumb = lm[4], index = lm[8];
-      const pinchDist = Math.hypot(thumb.x - index.x, thumb.y - index.y);
-      // a finger is "extended" when its tip sits notably farther from the
-      // wrist than its own middle knuckle does — a radial-distance check.
-      // Distance between two points is unchanged by rotation, so this
-      // stays correct even as the hand tilts (which naturally happens
-      // while moving it for volume) — unlike comparing raw vertical
-      // position, which flips to the wrong answer past about 90° of tilt.
-      // Thumb isn't counted (it splays sideways rather than curling, and
-      // its extension is less reliable to detect) — max is 4 fingers.
-      let fingers = 0;
-      for (const [tip, pip] of [[8,6],[12,10],[16,14],[20,18]]) {
-        const tipDist = Math.hypot(lm[tip].x - wrist.x, lm[tip].y - wrist.y);
-        const pipDist = Math.hypot(lm[pip].x - wrist.x, lm[pip].y - wrist.y);
-        if (tipDist > pipDist * 1.15) fingers++;
-      }
-      return {
-        x: 1 - palm.x,
-        y: palm.y,
-        pinch: pinchDist < 0.055,
-        fingers,
-        landmarks: lm.map(p => ({ x: 1 - p.x, y: p.y }))
-      };
-    });
-
-    if (parsed.length === 1) {
-      const h = parsed[0];
-      // one hand no longer drives control (see applyControl) — just track
-      // it for the skeleton/HUD, and deliberately leave lastPitchPos/
-      // lastVolPos untouched so a solo interval can't leave stale/wrong
-      // identity memory behind for when the second hand returns
-      pitchHand = h;
-      volHand = null;
-      handsOut.textContent = pitchHand.pinch ? 'pitch+vol · pinched' : 'pitch+vol';
-      setHandDots(1);
-    } else {
-      // two hands: keep each hand's role stable by matching against where
-      // that identity was last seen, instead of re-deriving roles from raw
-      // left/right position every frame (which flips mid-gesture on overlap)
-      const h0 = parsed[0], h1 = parsed[1];
-      let pitchPick, volPick;
-      if (lastPitchPos && lastVolPos) {
-        // predict where each identity should be this frame from its recent
-        // velocity, and match against THAT — not the last position — so a
-        // hand that's still gliding through the crossing point keeps its
-        // role instead of swapping the instant it passes the other hand
-        const predPitch = { x: lastPitchPos.x + pitchVel.x, y: lastPitchPos.y + pitchVel.y };
-        const predVol = { x: lastVolPos.x + volVel.x, y: lastVolPos.y + volVel.y };
-        const costKeep = dist(h0, predPitch) + dist(h1, predVol);
-        const costSwap = dist(h0, predVol) + dist(h1, predPitch);
-        if (costKeep <= costSwap) { pitchPick = h0; volPick = h1; }
-        else { pitchPick = h1; volPick = h0; }
-      } else if (lastPitchPos && !lastVolPos) {
-        if (dist(h0, lastPitchPos) <= dist(h1, lastPitchPos)) { pitchPick = h0; volPick = h1; }
-        else { pitchPick = h1; volPick = h0; }
-      } else if (lastVolPos && !lastPitchPos) {
-        if (dist(h0, lastVolPos) <= dist(h1, lastVolPos)) { volPick = h0; pitchPick = h1; }
-        else { volPick = h1; pitchPick = h0; }
-      } else {
-        // no identity history at all (fresh start) — fall back to the
-        // original left-most = volume, right-most = pitch heuristic
-        if (h0.x <= h1.x) { volPick = h0; pitchPick = h1; }
-        else { volPick = h1; pitchPick = h0; }
-      }
-      // update smoothed velocity estimates before overwriting last position
-      if (lastPitchPos) {
-        const nv = { x: pitchPick.x - lastPitchPos.x, y: pitchPick.y - lastPitchPos.y };
-        pitchVel.x += (nv.x - pitchVel.x) * 0.5; pitchVel.y += (nv.y - pitchVel.y) * 0.5;
-      }
-      if (lastVolPos) {
-        const nv = { x: volPick.x - lastVolPos.x, y: volPick.y - lastVolPos.y };
-        volVel.x += (nv.x - volVel.x) * 0.5; volVel.y += (nv.y - volVel.y) * 0.5;
-      }
-      pitchHand = pitchPick;
-      volHand = volPick;
-      lastPitchPos = { x: pitchHand.x, y: pitchHand.y };
-      lastVolPos = { x: volHand.x, y: volHand.y };
-
-      // volume-hand finger count picks the harmony (held ~1/4s to avoid flicker)
-      const c = Math.min(volHand.fingers, GESTURE_MODES.length - 1);
-      const tNow = performance.now();
-      if (c !== gestureCount) { gestureCount = c; gestureSince = tNow; }
-      else if (tNow - gestureSince > 400 && GESTURE_MODES[c] !== harmonyMode) {
-        harmonyMode = GESTURE_MODES[c];
-        harmSel.value = harmonyMode;
-      }
-
-      const tag = harmonyMode === 'off' ? 'solo' : harmonyMode;
-      handsOut.textContent = pitchHand.pinch
-        ? tag + ' · pinched' : tag;
-      setHandDots(2);
-    }
-    lastSeen = performance.now();
-  }
-
-  async function trackLoop() {
-    if (tracking && video.readyState >= 2 && !busy) {
-      busy = true;
-      try { await hands.send({ image: video }); } catch (e) { /* skip frame */ }
-      busy = false;
-    }
-    requestAnimationFrame(trackLoop);
-  }
-  trackLoop(); // always running from page load; the `tracking` flag gates whether it does anything
-
-  // ---------------- video filters (Canvas 2D) ----------------
-  let currentFilter = 'filmnoir';
-  fx.style.display = 'block';
-  video.style.opacity = '0';
-  filterSel.addEventListener('change', () => {
-    currentFilter = filterSel.value;
-    const on = currentFilter !== 'none';
-    fx.style.display = on ? 'block' : 'none';
-    video.style.opacity = on ? '0' : '1'; // keep playing underneath for MediaPipe
-    // reset trail buffer when switching
-    fctx.fillStyle = '#000';
-    fctx.fillRect(0, 0, fx.width, fx.height);
-  });
-
-  function renderFilter() {
-    if (currentFilter === 'none' || video.readyState < 2) return;
-    const w = stage.clientWidth, h = stage.clientHeight;
-    // setting width/height wipes the canvas (and the trail buffer) — only do it on resize
-    if (fx.width !== w || fx.height !== h) { fx.width = w; fx.height = h; }
-
-    if (currentFilter === 'filmnoir') {
-      // Film Noir: the plain, understated lens — simple grayscale, medium
-      // contrast, no bloom/duotone/trails/grain.
-      fctx.filter = 'grayscale(1) contrast(1.2) brightness(1.02)';
-      fctx.drawImage(video, 0, 0, w, h);
-      fctx.filter = 'none';
-
-    } else if (currentFilter === 'glow') {
-      // high-contrast B&W base, fully opaque so it replaces whatever the
-      // previous lens left behind without needing an explicit clear
-      fctx.globalCompositeOperation = 'source-over';
-      fctx.globalAlpha = 1;
-      fctx.filter = 'grayscale(1) contrast(1.6) brightness(1.05)';
-      fctx.drawImage(video, 0, 0, w, h);
-      fctx.filter = 'none';
-      // bloom pass: an extra-hot, blurred copy screened on top — 'screen'
-      // only ever lightens, so shadows stay put and just the whites glow
-      fctx.filter = 'grayscale(1) contrast(2.4) brightness(1.35) blur(6px)';
-      fctx.globalCompositeOperation = 'screen';
-      fctx.globalAlpha = 0.6;
-      fctx.drawImage(video, 0, 0, w, h);
-      fctx.filter = 'none';
-      fctx.globalCompositeOperation = 'source-over';
-      fctx.globalAlpha = 1;
-
-    } else if (currentFilter === 'redblack') {
-      fctx.globalCompositeOperation = 'source-over';
-      fctx.globalAlpha = 1;
-      fctx.filter = 'grayscale(1) contrast(2.4) brightness(1.02)';
-      fctx.drawImage(video, 0, 0, w, h);
-      fctx.filter = 'none';
-      // duotone: multiplying a grayscale image by solid red crushes shadows
-      // to black and tints highlights crimson — no per-pixel loop needed
-      fctx.globalCompositeOperation = 'multiply';
-      fctx.fillStyle = '#ff2020';
-      fctx.fillRect(0, 0, w, h);
-      fctx.globalCompositeOperation = 'source-over';
-      // second pass: push contrast again on the already-composited duotone
-      // (via an offscreen buffer, since ctx.filter only affects new draws)
-      if (postBuf.width !== w || postBuf.height !== h) { postBuf.width = w; postBuf.height = h; }
-      postCtx.clearRect(0, 0, w, h);
-      postCtx.drawImage(fx, 0, 0);
-      fctx.filter = 'contrast(1.35) saturate(1.2)';
-      fctx.drawImage(postBuf, 0, 0);
-      fctx.filter = 'none';
-    }
-
-    // user brightness/contrast sliders: one shared adjustment pass applied on
-    // top of whichever lens just rendered above (skipped when both are at
-    // their neutral 100% default, so untouched sliders cost nothing)
-    if (userBrightness !== 100 || userContrast !== 100) {
-      if (postBuf.width !== w || postBuf.height !== h) { postBuf.width = w; postBuf.height = h; }
-      postCtx.clearRect(0, 0, w, h);
-      postCtx.drawImage(fx, 0, 0);
-      fctx.clearRect(0, 0, w, h);
-      fctx.filter = `brightness(${userBrightness}%) contrast(${userContrast}%)`;
-      fctx.drawImage(postBuf, 0, 0);
-      fctx.filter = 'none';
-    }
-  }
-
-  // ---------------- drawing ----------------
-  function drawHand(hand, w, h, hot) {
-    const pts = hand.landmarks;
-    octx.strokeStyle = hot ? 'rgba(8,8,8,.9)' : 'rgba(8,8,8,.65)';
-    octx.lineWidth = 2;
-    octx.beginPath();
-    for (const [a, b] of HAND_EDGES) {
-      octx.moveTo(pts[a].x * w, pts[a].y * h);
-      octx.lineTo(pts[b].x * w, pts[b].y * h);
-    }
-    octx.stroke();
-    octx.fillStyle = (hot && hand.pinch) ? '#ff2020' : '#080808';
-    for (const p of pts) {
-      octx.beginPath();
-      octx.arc(p.x * w, p.y * h, 3, 0, 7);
-      octx.fill();
-    }
-  }
-
-  // ---------------- video overlay effects ----------------
-  // Waveform Ribbon: anchored at both hand positions, displacing
-  // perpendicular to the line connecting them — reads like a vibrating
-  // string stretched between your hands rather than a flat line that just
-  // happens to start/stop at different x-coordinates.
-  function drawWaveformRibbon(w, h, color, glowColor, lineWidth) {
-    if (!analyser) return;
-    const buf = new Uint8Array(analyser.fftSize);
-    analyser.getByteTimeDomainData(buf);
-
-    let x0, y0, x1, y1;
-    if (pitchHand && volHand) {
-      x0 = volHand.x * w; y0 = volHand.y * h;
-      x1 = pitchHand.x * w; y1 = pitchHand.y * h;
-    } else if (pitchHand) {
-      // one hand only: span the full frame width at that hand's height
-      x0 = 0; y0 = pitchHand.y * h;
-      x1 = w; y1 = pitchHand.y * h;
-    } else {
-      x0 = 0; y0 = h * 0.55; x1 = w; y1 = h * 0.55;
-    }
-
-    const dx = x1 - x0, dy = y1 - y0;
-    const len = Math.hypot(dx, dy) || 1;
-    const nx = -dy / len, ny = dx / len; // unit vector perpendicular to the hand-to-hand line
-    const amp = Math.min(w, h) * 0.18;
-
-    octx.save();
-    octx.globalAlpha = 0.55;
-    octx.strokeStyle = color;
-    octx.lineWidth = lineWidth;
-    octx.shadowColor = glowColor;
-    octx.shadowBlur = 10;
-    octx.beginPath();
-    for (let i = 0; i < buf.length; i++) {
-      const t = i / (buf.length - 1);
-      const bx = x0 + dx * t, by = y0 + dy * t;
-      const d = ((buf[i] - 128) / 128) * amp;
-      const x = bx + nx * d, y = by + ny * d;
-      i ? octx.lineTo(x, y) : octx.moveTo(x, y);
-    }
-    octx.stroke();
-    octx.restore();
-  }
-
-  // Veins: organic branching growth seeded from the index and thumb tips of
-  // each hand — a stochastic random-walk-with-splitting process (the
-  // standard technique for natural-looking vein/root/lightning growth,
-  // rather than a rigid symmetric fractal), mirrored across the vertical
-  // center so two real, independently-growing sides read as one symmetric
-  // creature. Volume drives growth speed and how often branches split;
-  // pitch drives how tightly or loosely each split diverges. Branches
-  // persist once grown (they don't fade like Echo Trails did) — capped by
-  // total point count, oldest branches retired first once full, same
-  // no-unbounded-growth discipline used everywhere else in this pipeline.
-  const VEIN_POINT_CAP = 4000;
-  const VEIN_MAX_GEN = 5;
-  const VEIN_MAX_BRANCHES = 200;
-  const VEIN_SEED_INTERVAL = 350; // ms between new seed sprouts per fingertip
-  let veinBranches = [];
-  let veinPointCount = 0;
-  let lastVeinSeed = 0;
-
-  function veinSeedFrom(tip) {
-    if (veinPointCount >= VEIN_POINT_CAP) return;
-    veinBranches.push({
-      points: [{ x: tip.x, y: tip.y }],
-      angle: Math.random() * Math.PI * 2,
-      generation: 0,
-      alive: true,
-      stepsLeft: 40 + Math.floor(Math.random() * 30)
-    });
-    veinPointCount++;
-  }
-
-  function maybeSeedVeins(now) {
-    if (now - lastVeinSeed < VEIN_SEED_INTERVAL) return;
-    lastVeinSeed = now;
-    // index (8) and thumb (4) tips only, per hand — simpler, sparser growth
-    if (pitchHand) { veinSeedFrom(pitchHand.landmarks[8]); veinSeedFrom(pitchHand.landmarks[4]); }
-    if (volHand) { veinSeedFrom(volHand.landmarks[8]); veinSeedFrom(volHand.landmarks[4]); }
-  }
-
-  function veinGrowStep(b, volIntensity, pitchNorm) {
-    const stepLen = 0.008 + volIntensity * 0.01; // louder = faster growth
-    b.angle += (Math.random() - 0.5) * (0.15 + (1 - pitchNorm) * 0.25); // lower pitch = wider wander
-    const last = b.points[b.points.length - 1];
-    const nx = last.x + Math.cos(b.angle) * stepLen;
-    const ny = last.y + Math.sin(b.angle) * stepLen;
-    b.points.push({ x: nx, y: ny });
-    veinPointCount++;
-    b.stepsLeft--;
-    if (b.stepsLeft <= 0 || nx < 0 || nx > 1 || ny < 0 || ny > 1) { b.alive = false; return; }
-
-    // split probability scales with volume; the main branch keeps growing
-    // (doesn't die on split) — a continuing trunk with offshoots peeling
-    // away, closer to how real veins/roots actually look than a symmetric fork
-    const splitChance = 0.01 + volIntensity * 0.05;
-    if (b.generation < VEIN_MAX_GEN && veinBranches.length < VEIN_MAX_BRANCHES && Math.random() < splitChance) {
-      const spread = 0.3 + (1 - pitchNorm) * 0.5; // lower pitch = wider branch angles
-      const sign = Math.random() < 0.5 ? -1 : 1;
-      veinBranches.push({
-        points: [{ x: nx, y: ny }],
-        angle: b.angle + sign * spread * (0.5 + Math.random() * 0.5),
-        generation: b.generation + 1,
-        alive: true,
-        stepsLeft: Math.max(6, Math.floor(b.stepsLeft * 0.55))
-      });
-    }
-  }
-
-  function enforceVeinCap() {
-    while (veinPointCount > VEIN_POINT_CAP && veinBranches.length > 0) {
-      const removed = veinBranches.shift(); // oldest branch retired first
-      veinPointCount -= removed.points.length;
-    }
-  }
-
-  function renderVeinBranches(w, h) {
-    octx.strokeStyle = '#ff2020';
-    octx.shadowColor = 'rgba(255,32,32,.6)';
-    octx.shadowBlur = 6;
-    octx.lineCap = 'round';
-    octx.lineJoin = 'round';
-    for (const b of veinBranches) {
-      if (b.points.length < 2) continue;
-      octx.lineWidth = Math.max(0.6, 2.2 - b.generation * 0.4); // tapers with each generation
-      octx.globalAlpha = Math.max(0.35, 0.9 - b.generation * 0.15);
-      octx.beginPath();
-      octx.moveTo(b.points[0].x * w, b.points[0].y * h);
-      for (let i = 1; i < b.points.length; i++) octx.lineTo(b.points[i].x * w, b.points[i].y * h);
-      octx.stroke();
-    }
-    octx.globalAlpha = 1;
-  }
-
-  function updateAndDrawVeins(w, h, now) {
-    maybeSeedVeins(now);
-    const volIntensity = Math.min(1, cur.vol / 0.5);
-    const pitchNorm = cur.x; // already normalized 0..1
-    for (const b of veinBranches) if (b.alive) veinGrowStep(b, volIntensity, pitchNorm);
-    enforceVeinCap();
-
-    octx.save();
-    renderVeinBranches(w, h); // real, tracked growth
-    octx.translate(w, 0); octx.scale(-1, 1);
-    renderVeinBranches(w, h); // mirrored across the vertical center
-    octx.restore();
-  }
-
-  // Lissajous Scope: waveform plotted against a phase-shifted copy of
-  // itself — the classic oscilloscope-art trick for a looping figure from
-  // a single mono signal, no true stereo channels needed. Parameterized so
-  // the same figure can render as either Orbital Red or Orbital White.
-  function drawLissajous(w, h, color, glowColor, lineWidth) {
-    if (!analyser) return;
-    const buf = new Uint8Array(analyser.fftSize);
-    analyser.getByteTimeDomainData(buf);
-    const delay = Math.floor(analyser.fftSize / 4);
-    // centered at the midpoint between both hands (equal distance from
-    // each) when two are tracked, so it sits in the space between them
-    // rather than a fixed spot on screen
-    let cx = w / 2, cy = h / 2;
-    if (pitchHand && volHand) {
-      cx = (pitchHand.x + volHand.x) / 2 * w;
-      cy = (pitchHand.y + volHand.y) / 2 * h;
-    } else if (pitchHand) {
-      cx = pitchHand.x * w; cy = pitchHand.y * h;
-    }
-    const scale = Math.min(w, h) * 0.64; // back to its pre-increase size
-    octx.save();
-    octx.globalAlpha = 0.6;
-    octx.strokeStyle = color;
-    octx.lineWidth = lineWidth;
-    octx.shadowColor = glowColor;
-    octx.shadowBlur = 8;
-    octx.beginPath();
-    const n = buf.length - delay;
-    for (let i = 0; i < n; i++) {
-      const x = cx + ((buf[i] - 128) / 128) * scale;
-      const y = cy + ((buf[i + delay] - 128) / 128) * scale;
-      i ? octx.lineTo(x, y) : octx.moveTo(x, y);
-    }
-    octx.stroke();
-    octx.restore();
-  }
-
-  // A vertical fader-style gauge: a gradient track (bright at top, dim at
-  // bottom, matching the actual pitch/volume curve) with a glowing marker
-  // at the hand's current height — shows both the available range and the
-  // current position at a glance, rather than just a flat line crossing
-  // the frame.
-  function drawFaderBar(barX, valueY, label, h) {
-    const barW = 14;
-    const barTop = h * 0.08, barBottom = h * 0.92;
-    const barH = barBottom - barTop;
-    const grad = octx.createLinearGradient(0, barTop, 0, barBottom);
-    grad.addColorStop(0, 'rgba(255,32,32,.55)');
-    grad.addColorStop(1, 'rgba(255,32,32,.10)');
-    octx.fillStyle = grad;
-    octx.fillRect(barX, barTop, barW, barH);
-    octx.strokeStyle = 'rgba(255,32,32,.5)';
-    octx.lineWidth = 1;
-    octx.strokeRect(barX, barTop, barW, barH);
-
-    const markerY = barTop + Math.min(1, Math.max(0, valueY)) * barH;
-    octx.beginPath();
-    octx.arc(barX + barW / 2, markerY, 5, 0, Math.PI * 2);
-    octx.fillStyle = '#fff';
-    octx.shadowColor = 'rgba(255,255,255,.85)';
-    octx.shadowBlur = 8;
-    octx.fill();
-    octx.shadowBlur = 0;
-
-    octx.font = '9px "IBM Plex Mono", monospace';
-    octx.fillStyle = '#ff2020';
-    octx.textAlign = 'center';
-    octx.fillText(label, barX + barW / 2, barTop - 8);
-    octx.textAlign = 'left';
-  }
-
-  function draw(now) {
-    const w = overlay.width = stage.clientWidth;
-    const h = overlay.height = stage.clientHeight;
-    octx.clearRect(0, 0, w, h);
-    const seen = now - lastSeen < 400;
-
-    if (seen && pitchHand) {
-      if (showHands) drawHand(pitchHand, w, h, true);
-      if (showGuides) {
-        // pitch bar near the right edge (right hand), volume bar near the
-        // left edge (left hand) — both are height gauges now, matching
-        // the actual up/down control scheme
-        drawFaderBar(w - 30, pitchHand.y, 'PITCH', h);
-        if (volHand) drawFaderBar(16, volHand.y, 'VOLUME', h);
-      }
-      if (showHands && volHand) drawHand(volHand, w, h, false);
-    } else if (pointerActive && showHands) {
-      const x = pointer.x * w, y = pointer.y * h;
-      octx.strokeStyle = '#ff2020';
-      octx.lineWidth = 2;
-      octx.beginPath(); octx.arc(x, y, 10, 0, 7); octx.stroke();
-    }
-
-    if (overlayMode === 'waveform') drawWaveformRibbon(w, h, '#ff2020', 'rgba(255,32,32,.8)', 2.5);
-    if (overlayMode === 'waveformwhite') drawWaveformRibbon(w, h, '#f5f2ee', 'rgba(245,242,238,.85)', 2.5);
-    if (overlayMode === 'lissajous') drawLissajous(w, h, '#ff2020', 'rgba(255,32,32,.7)', 2.5);
-    if (overlayMode === 'orbitalwhite') drawLissajous(w, h, '#f5f2ee', 'rgba(245,242,238,.8)', 2.5);
-    if (overlayMode === 'veins') updateAndDrawVeins(w, h, now);
-
-    // on-video status HUD: pitch/note — key/scale — harmony (text only, no box)
-    if (showHUD) {
-      const fs = Math.max(8, Math.round(w / 70));
-      octx.font = fs + 'px "IBM Plex Mono", monospace';
-      const lines = [
-        (hud.active ? (hud.note + '   ' + hud.freq.toFixed(1) + ' Hz') : '— silent —').toUpperCase(),
-        ('Harmony: ' + harmSel.options[harmSel.selectedIndex].text).toUpperCase(),
-        (vibrato ? 'Vibrato: on' : 'Vibrato: off').toUpperCase()
-      ];
-      const lineH = fs * 1.5;
-      const blockH = lineH * lines.length;
-      const x = 10, yStart = h - blockH - 10;
-      // red type on the Crimson lens, white type everywhere else
-      octx.fillStyle = currentFilter === 'redblack' ? '#ff2020' : '#f5f2ee';
-      octx.textBaseline = 'top';
-      lines.forEach((l, i) => octx.fillText(l, x, yStart + i * lineH));
-      octx.textBaseline = 'alphabetic';
-    }
-
-    // kick-reactive glow — drawn last so it sits on top of everything else
-    // (video, lens, hand skeleton, whichever Overlay is active, and the HUD)
-    updateKickDetection(now);
-    drawKickGlow(w, h);
-
-    // oscilloscope
-    const sw = scope.width = scope.clientWidth * devicePixelRatio;
-    const sh = scope.height = scope.clientHeight * devicePixelRatio;
-    sctx.clearRect(0, 0, sw, sh);
-    sctx.lineWidth = 2 * devicePixelRatio;
-    sctx.strokeStyle = '#ff2020';
-    sctx.shadowColor = 'rgba(255,32,32,.6)';
-    sctx.shadowBlur = 8;
-    sctx.beginPath();
-    if (analyser) {
-      const buf = new Uint8Array(analyser.fftSize);
-      analyser.getByteTimeDomainData(buf);
-      for (let i = 0; i < buf.length; i++) {
-        const px = i / buf.length * sw;
-        const py = (buf[i] / 255) * sh;
-        i ? sctx.lineTo(px, py) : sctx.moveTo(px, py);
-      }
-    } else {
-      sctx.moveTo(0, sh / 2); sctx.lineTo(sw, sh / 2);
-    }
-    sctx.stroke();
-  }
-
-  // ---------------- pointer fallback ----------------
-  let pointer = { x: 0.5, y: 0.5 }, pointerActive = false, pointerTimer = null;
-  function pointerPos(e) {
-    const rect = stage.getBoundingClientRect();
-    pointer.x = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-    pointer.y = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
-    pointerActive = true;
-    clearTimeout(pointerTimer);
-    pointerTimer = setTimeout(() => pointerActive = false, 600);
-  }
-  stage.addEventListener('pointermove', e => { if (!pitchHand || performance.now() - lastSeen > 800) pointerPos(e); });
-  stage.addEventListener('pointerdown', e => { pointerPos(e); if (audio && audio.state === 'suspended') audio.resume(); });
-
-  // ---------------- main loop ----------------
-  function loop(now) {
-    applyControl(now);
-    renderFilter();
-    draw(now);
-    if (isVideoRecording) compositeRecordFrame();
-    requestAnimationFrame(loop);
-  }
-  requestAnimationFrame(loop);
-
-  function flash(msg, ms = 4000) {
-    statusNote.textContent = msg;
-    statusNote.style.display = 'block';
-    if (ms) setTimeout(() => statusNote.style.display = 'none', ms);
-  }
-
-  // ---------------- fullscreen ----------------
-  // fullscreens the whole interface (not just the video) so the tabs and
-  // transport stay usable while performing. Note: iOS Safari historically
-  // restricts the Fullscreen API to <video> elements only and likely won't
-  // honor this at all — a known platform limitation, not a bug here.
-  function isFullscreen() {
-    return !!(document.fullscreenElement || document.webkitFullscreenElement);
-  }
-  function enterFullscreen(el) {
-    if (el.requestFullscreen) return el.requestFullscreen();
-    if (el.webkitRequestFullscreen) return el.webkitRequestFullscreen();
-    return Promise.reject(new Error('Fullscreen API not supported'));
-  }
-  function exitFullscreenCompat() {
-    if (document.exitFullscreen) return document.exitFullscreen();
-    if (document.webkitExitFullscreen) return document.webkitExitFullscreen();
-  }
-  function updateFullscreenBtn() {
-    const fs = isFullscreen();
-    fullscreenBtn.textContent = fs ? '⤢' : '⛶';
-    fullscreenBtn.title = fs ? 'Exit fullscreen' : 'Fullscreen';
-    fullscreenBtn.setAttribute('aria-label', fs ? 'Exit fullscreen' : 'Toggle fullscreen');
-  }
-  fullscreenBtn.addEventListener('click', () => {
-    if (!isFullscreen()) {
-      enterFullscreen(document.documentElement).catch(() => flash('FULLSCREEN NOT AVAILABLE', 3000));
-    } else {
-      exitFullscreenCompat();
-    }
-  });
-  document.addEventListener('fullscreenchange', updateFullscreenBtn);
-  document.addEventListener('webkitfullscreenchange', updateFullscreenBtn);
-
-  // shared by the initial power-on and by a full Reset — requests the
-  // camera and (re)starts hand tracking; trackLoop is already running from
-  // page load, so this only needs to flip the `tracking` flag once ready
-  async function startCameraAndTracking() {
-    let camOK = false;
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }
-      });
-      video.srcObject = stream;
-      await video.play();
-      camOK = true;
-    } catch (err) {
-      flash('CAMERA UNAVAILABLE — POINTER MODE', 6000);
-    }
-
-    if (camOK && typeof Hands !== 'undefined') {
-      try {
-        initHands();
-        tracking = true;
-        handsOut.textContent = 'loading model…';
-      } catch (e) {
-        flash('HAND MODEL FAILED — POINTER MODE', 6000);
-      }
-    } else if (camOK) {
-      flash('HAND MODEL BLOCKED — POINTER MODE', 6000);
-    }
-    return camOK;
-  }
-
-  // ---------------- power on ----------------
-  powerBtn.addEventListener('click', async () => {
-    powerBtn.disabled = true;
-    powerBtn.textContent = '⏳ Warming tubes…';
-    if (!audio) initAudio();
-    if (audio.state === 'suspended') await audio.resume();
-    await startCameraAndTracking();
-    veil.classList.add('hidden');
-  });
-
-  // ---------------- full reset (audio + camera + hand tracking) ----------------
-  // rebuilds the entire engine in place without a page reload — user
-  // settings (Lens, Overlay, Key, Scale, Harmony, Voice, sliders, toggles)
-  // are left exactly as they are; only runtime state and the underlying
-  // audio/camera/tracking pipeline get torn down and rebuilt fresh
-  async function resetEngine() {
-    resetBtn.disabled = true;
-    resetBtn.classList.add('active-rec');
-    resetBtn.textContent = '⏳ Resetting…';
-
-    // finish or clear anything in-flight rather than silently losing it
-    if (isVideoRecording) stopVideoRecording();
-    if (loopState !== 'idle') clearLoop();
-    if (midiNoteOn && midiOut) { try { midiOut.send([0x80, midiBaseNote, 0]); } catch (e) {} midiNoteOn = false; }
-
-    // ---- tear down hand tracking + camera ----
-    tracking = false;
-    busy = false;
-    // NOTE: intentionally NOT calling hands.close() here — MediaPipe's own
-    // docs list close() as the correct disposal method, but there are
-    // documented reports of it freezing the browser process entirely in
-    // some versions/browsers, which a try/catch can't protect against
-    // (a freeze isn't a thrown exception). Discarding the reference is
-    // less complete (MediaPipe's own WASM memory may not be fully
-    // reclaimed) but avoids a real crash risk.
-    hands = null;
-    if (video.srcObject) {
-      video.srcObject.getTracks().forEach(t => t.stop());
-      video.srcObject = null;
-    }
-
-    // ---- tear down the audio graph ----
-    if (audio) {
-      const oldAudio = audio;
-      audio = null; // blocks applyControl/etc. from touching a closing context mid-teardown
-      try {
-        osc.stop(); vibOsc.stop(); formantSrc.stop();
-        for (const o of harmOscs) o.stop();
-        if (loopSource) { try { loopSource.stop(); } catch (e) {} loopSource = null; }
-        if (bgLoopSourceNode) { try { bgLoopSourceNode.stop(); } catch (e) {} bgLoopSourceNode = null; }
-      } catch (e) {}
-      try { await oldAudio.close(); } catch (e) {}
-    }
-    bgLoopPlaying = false;
-    loopPlayBtn.textContent = '▶ Play Loop';
-    loopPlayBtn.disabled = true; // re-enabled once initAudio() below re-decodes the loop, if one was loaded
-    kickEnergyAvg = 0; kickGlowIntensity = 0; lastKickTime = 0;
-
-    // ---- reset runtime state only (dropdowns/sliders/toggles untouched) ----
-    pitchHand = volHand = null;
-    lastPitchPos = lastVolPos = null;
-    pitchVel = { x: 0, y: 0 }; volVel = { x: 0, y: 0 };
-    cur = { x: 0.5, y: 0.5, vol: 0 };
-    gestureCount = -1; gestureSince = 0;
-    veinBranches = []; veinPointCount = 0;
-    recordedChunks = [];
-    lastSeen = 0;
-
-    // ---- rebuild everything fresh, matching current settings ----
-    initAudio();
-    await startCameraAndTracking();
-
-    resetBtn.disabled = false;
-    resetBtn.classList.remove('active-rec');
-    resetBtn.textContent = '↺ Reset Engine';
-    flash('ENGINE RESET', 3000);
-  }
-  resetBtn.addEventListener('click', resetEngine);
-
-  // ---------------- presets ----------------
-  // Persisted via localStorage — this file runs as an ordinary page once
-  // downloaded/hosted (Netlify, GitHub Pages, etc.), not inside Claude's
-  // own sandboxed artifact viewer, so real browser storage works normally
-  // here and is the right tool for "remember this across sessions."
-  const PRESET_KEY = 'aetherwave_presets_v1';
-
-  function getAllPresets() {
-    try { return JSON.parse(localStorage.getItem(PRESET_KEY) || '{}'); }
-    catch (e) { return {}; }
-  }
-  function saveAllPresets(obj) {
-    try { localStorage.setItem(PRESET_KEY, JSON.stringify(obj)); } catch (e) {}
-  }
-
-  // covers every tone/look-shaping control; deliberately excludes MIDI
-  // (device selection needs a live permission grant, not something a
-  // preset can silently re-trigger) and anything session/hardware-specific
-  function captureCurrentSettings() {
+  recordBtn.addEventListener('click', () => { isVideoRecording ? stopVideoRecording() : startVideoRecording(); });
+
+  // ---------------- my presets (localStorage) ----------------
+  const STORAGE_KEY = 'aetherwaveFrequencyLabPresets';
+  function getAllMyPresets() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (e) { return {}; } }
+  function saveAllMyPresets(p) { localStorage.setItem(STORAGE_KEY, JSON.stringify(p)); }
+  function captureSettings() {
     return {
-      lens: filterSel.value, overlay: overlaySel.value,
-      key: rootSel.value, scale: scaleSel.value, harmony: harmSel.value,
-      voice: waveSel.value, snap: snapScale, vibrato: vibrato,
-      hands: showHands, guides: showGuides, hud: showHUD,
-      reverb: wetSlider.value, chamber: decaySlider.value, glide: glideSlider.value,
-      echo: echoSlider.value, echoTime: echoTimeSlider.value, feedback: feedbackSlider.value,
-      brightness: brightnessSlider.value, contrast: contrastSlider.value,
+      shape: activeShape.id,
+      pitch: pitchHz, spin: spinHz, pulse: pulseHz, pulseDepth: pulseDepthSlider.value,
+      nodeCount: nodeCount,
+      // the warps are the sculpted part — a saved patch is meaningless without them
+      warps: nodeWarp.map(o => [+o.x.toFixed(4), +o.y.toFixed(4)]),
+      lens: filterSel.value,
+      crimsonHue: crimsonHueSlider.value, duoShadowHue: duoShadowHueSlider.value,
+      duoHighlightHue: duoHighlightHueSlider.value, overlayHue: overlayHueSlider.value, overlaySat: overlaySatSlider.value,
+      masterVol: masterVol.value,
+      aspect: aspectSel.value,
     };
   }
-
-  // sets each control's value then fires the same event a user interaction
-  // would, so every existing change/click handler does the real work of
-  // applying it — this file never needs its own duplicate "apply" logic
   function applySettings(s) {
+    const shape = SHAPES.find(x => x.id === s.shape) || SHAPES[0];
+    applyShape(shape, false);
+    nodeCountSel.value = String(s.nodeCount || 8);
+    setNodeCount(+nodeCountSel.value);
+    if (Array.isArray(s.warps)) {
+      for (let k = 0; k < nodeWarp.length && k < s.warps.length; k++) {
+        nodeWarp[k].x = s.warps[k][0] || 0;
+        nodeWarp[k].y = s.warps[k][1] || 0;
+      }
+      markTablesDirty();
+    }
+    snapshotDefaultWarps(); // a saved patch's own warps are what it resets to
+    setPitchHz(s.pitch != null ? s.pitch : shape.pitch);
+    setSpinHz(s.spin != null ? s.spin : shape.spin);
+    pulseSlider.value = s.pulse != null ? s.pulse : shape.pulse;
+    pulseSlider.dispatchEvent(new Event('input'));
+    pulseDepthSlider.value = s.pulseDepth || 80;
+    pulseDepthSlider.dispatchEvent(new Event('input'));
     filterSel.value = s.lens; filterSel.dispatchEvent(new Event('change'));
-    overlaySel.value = s.overlay; overlaySel.dispatchEvent(new Event('change'));
-    rootSel.value = s.key; rootSel.dispatchEvent(new Event('change'));
-    scaleSel.value = s.scale; scaleSel.dispatchEvent(new Event('change'));
-    harmSel.value = s.harmony; harmSel.dispatchEvent(new Event('change'));
-    waveSel.value = s.voice; waveSel.dispatchEvent(new Event('change'));
-    if (snapScale !== s.snap) scaleBtn.click();
-    if (vibrato !== s.vibrato) vibBtn.click();
-    if (showHands !== s.hands) handsToggleBtn.click();
-    if (showGuides !== s.guides) guidesToggleBtn.click();
-    if (showHUD !== s.hud) hudToggleBtn.click();
-    wetSlider.value = s.reverb; wetSlider.dispatchEvent(new Event('input'));
-    decaySlider.value = s.chamber; decaySlider.dispatchEvent(new Event('input'));
-    glideSlider.value = s.glide; glideSlider.dispatchEvent(new Event('input'));
-    echoSlider.value = s.echo; echoSlider.dispatchEvent(new Event('input'));
-    echoTimeSlider.value = s.echoTime; echoTimeSlider.dispatchEvent(new Event('input'));
-    feedbackSlider.value = s.feedback; feedbackSlider.dispatchEvent(new Event('input'));
-    brightnessSlider.value = s.brightness; brightnessSlider.dispatchEvent(new Event('input'));
-    contrastSlider.value = s.contrast; contrastSlider.dispatchEvent(new Event('input'));
+    crimsonHueSlider.value = s.crimsonHue || 0; crimsonHueSlider.dispatchEvent(new Event('input'));
+    duoShadowHueSlider.value = s.duoShadowHue || 210; duoShadowHueSlider.dispatchEvent(new Event('input'));
+    duoHighlightHueSlider.value = s.duoHighlightHue || 0; duoHighlightHueSlider.dispatchEvent(new Event('input'));
+    overlayHueSlider.value = s.overlayHue || 0; overlayHueSlider.dispatchEvent(new Event('input'));
+    overlaySatSlider.value = s.overlaySat != null ? s.overlaySat : 100; overlaySatSlider.dispatchEvent(new Event('input'));
+    masterVol.value = s.masterVol; masterVol.dispatchEvent(new Event('input'));
+    aspectSel.value = s.aspect; aspectSel.dispatchEvent(new Event('change'));
   }
-
-  function refreshPresetDropdown(selectName) {
-    const presets = getAllPresets();
-    presetSelect.innerHTML = '<option value="">— Presets —</option>';
+  function refreshMyPresetDropdown(selectName) {
+    const presets = getAllMyPresets();
+    myPresetSelect.innerHTML = '<option value="">— My Presets —</option>';
     for (const name of Object.keys(presets).sort()) {
-      const opt = document.createElement('option');
-      opt.value = name; opt.textContent = name;
-      presetSelect.appendChild(opt);
+      const opt = document.createElement('option'); opt.value = name; opt.textContent = name;
+      myPresetSelect.appendChild(opt);
     }
-    if (selectName) presetSelect.value = selectName;
-    presetDeleteBtn.disabled = !presetSelect.value;
+    if (selectName) myPresetSelect.value = selectName;
+    myPresetDeleteBtn.disabled = !myPresetSelect.value;
   }
-  refreshPresetDropdown();
-
-  presetSaveBtn.addEventListener('click', () => {
-    const name = prompt('Save current settings as:', presetSelect.value || '');
-    if (!name) return;
-    const presets = getAllPresets();
-    presets[name] = captureCurrentSettings();
-    saveAllPresets(presets);
-    refreshPresetDropdown(name);
-    flash('PRESET SAVED: ' + name.toUpperCase(), 2500);
+  refreshMyPresetDropdown();
+  function openMyPresetNamePanel() {
+    myPresetNameInput.value = myPresetSelect.value || '';
+    myPresetGroup.hidden = true;
+    myPresetNameGroup.hidden = false;
+    myPresetNameInput.focus();
+    myPresetNameInput.select();
+  }
+  function closeMyPresetNamePanel() {
+    myPresetNameGroup.hidden = true;
+    myPresetGroup.hidden = false;
+  }
+  myPresetSaveBtn.addEventListener('click', openMyPresetNamePanel);
+  myPresetNameCancelBtn.addEventListener('click', closeMyPresetNamePanel);
+  myPresetNameConfirmBtn.addEventListener('click', () => {
+    const name = myPresetNameInput.value.trim();
+    if (!name) { flash('NAME IT FIRST', 1500); return; }
+    const presets = getAllMyPresets();
+    presets[name] = captureSettings();
+    saveAllMyPresets(presets);
+    refreshMyPresetDropdown(name);
+    flash('SAVED: ' + name.toUpperCase(), 2000);
+    closeMyPresetNamePanel();
   });
-
-  presetSelect.addEventListener('change', () => {
-    presetDeleteBtn.disabled = !presetSelect.value;
-    if (!presetSelect.value) return;
-    const presets = getAllPresets();
-    const s = presets[presetSelect.value];
-    if (s) { applySettings(s); flash('PRESET LOADED: ' + presetSelect.value.toUpperCase(), 2500); }
+  myPresetNameInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') myPresetNameConfirmBtn.click();
+    else if (e.key === 'Escape') closeMyPresetNamePanel();
   });
-
-  presetDeleteBtn.addEventListener('click', () => {
-    const name = presetSelect.value;
+  myPresetSelect.addEventListener('change', () => {
+    myPresetDeleteBtn.disabled = !myPresetSelect.value;
+    if (!myPresetSelect.value) return;
+    const presets = getAllMyPresets();
+    const s = presets[myPresetSelect.value];
+    if (s) { applySettings(s); flash('LOADED: ' + myPresetSelect.value.toUpperCase(), 2000); }
+  });
+  myPresetDeleteBtn.addEventListener('click', () => {
+    const name = myPresetSelect.value;
     if (!name) return;
-    const presets = getAllPresets();
+    const presets = getAllMyPresets();
     delete presets[name];
-    saveAllPresets(presets);
-    refreshPresetDropdown();
-    flash('PRESET DELETED', 2000);
+    saveAllMyPresets(presets);
+    refreshMyPresetDropdown();
+    flash('DELETED', 1800);
   });
 
-  // ---------------- looper ----------------
-  loopFileInput.addEventListener('change', async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    if (!audio) initAudio();
-    if (audio.state === 'suspended') await audio.resume();
-    loopPlayBtn.disabled = true;
-    try {
-      const arrayBuf = await file.arrayBuffer();
-      bgLoopArrayBuffer = arrayBuf;
-      bgLoopBuffer = await audio.decodeAudioData(arrayBuf.slice(0));
-      loopPlayBtn.disabled = false;
-      flash('LOOP LOADED: ' + file.name.toUpperCase(), 3000);
-    } catch (err) {
-      flash('COULD NOT DECODE THAT AUDIO FILE', 3000);
-    }
-  });
-
-  function startBgLoop() {
-    if (!bgLoopBuffer || !audio) return;
-    bgLoopSourceNode = audio.createBufferSource();
-    bgLoopSourceNode.buffer = bgLoopBuffer;
-    bgLoopSourceNode.loop = true;
-    bgLoopSourceNode.connect(bgLoopGain);
-    bgLoopSourceNode.start();
-    bgLoopPlaying = true;
-    loopPlayBtn.textContent = '■ Stop Loop';
-  }
-  function stopBgLoop() {
-    if (bgLoopSourceNode) { try { bgLoopSourceNode.stop(); } catch (e) {} bgLoopSourceNode = null; }
-    bgLoopPlaying = false;
-    loopPlayBtn.textContent = '▶ Play Loop';
-  }
-  loopPlayBtn.addEventListener('click', async () => {
-    if (!audio) initAudio();
-    if (audio.state === 'suspended') await audio.resume();
-    bgLoopPlaying ? stopBgLoop() : startBgLoop();
-  });
-
-  loopVolSlider.addEventListener('input', () => {
-    loopVolOut.textContent = loopVolSlider.value + '%';
-    if (bgLoopGain && audio) bgLoopGain.gain.setTargetAtTime(loopVolSlider.value / 100, audio.currentTime, 0.05);
-  });
-
-  kickGlowToggle.addEventListener('click', () => {
-    kickGlowEnabled = !kickGlowEnabled;
-    kickGlowToggle.setAttribute('aria-pressed', kickGlowEnabled);
-    kickGlowToggle.textContent = 'Kick Glow: ' + (kickGlowEnabled ? 'on' : 'off');
-  });
-
-  // low-frequency (~40-150Hz, kick-drum range) energy spike detection —
-  // flags a "hit" when current energy jumps meaningfully above its own
-  // slow-moving rolling average, with a short refractory period so a
-  // single kick's decay tail doesn't double-trigger
-  function updateKickDetection(now) {
-    if (!kickGlowEnabled || !bgLoopAnalyser) { kickGlowIntensity *= 0.85; return; }
-    const freqData = new Uint8Array(bgLoopAnalyser.frequencyBinCount);
-    bgLoopAnalyser.getByteFrequencyData(freqData);
-    const binHz = audio.sampleRate / bgLoopAnalyser.fftSize;
-    const loBin = Math.max(1, Math.floor(40 / binHz));
-    const hiBin = Math.min(freqData.length - 1, Math.ceil(150 / binHz));
-    let energy = 0;
-    for (let i = loBin; i <= hiBin; i++) energy += freqData[i];
-    energy /= (hiBin - loBin + 1);
-
-    if (energy > kickEnergyAvg * 1.4 && energy > 40 && now - lastKickTime > KICK_MIN_INTERVAL) {
-      kickGlowIntensity = 1;
-      lastKickTime = now;
-    }
-    kickEnergyAvg += (energy - kickEnergyAvg) * 0.05;
-    kickGlowIntensity *= 0.85;
-  }
-
-  // a soft edge-vignette flash — brightens the frame's edges rather than
-  // its center, so it reads as a pulse around the scene without washing
-  // out the middle where hands are actually tracked
-  function drawKickGlow(w, h) {
-    if (kickGlowIntensity <= 0.01) return;
-    const grad = octx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.2, w / 2, h / 2, Math.max(w, h) * 0.75);
-    grad.addColorStop(0, 'rgba(255,32,32,0)');
-    grad.addColorStop(1, `rgba(255,32,32,${(0.55 * kickGlowIntensity).toFixed(3)})`);
-    octx.fillStyle = grad;
-    octx.fillRect(0, 0, w, h);
-  }
-
-  // ---------------- controls ----------------
-  waveSel.addEventListener('change', () => { if (audio) selectVoiceEngine(); });
-  rootSel.addEventListener('change', () => rootPc = +rootSel.value);
-  scaleSel.addEventListener('change', () => scaleName = scaleSel.value);
-  harmSel.addEventListener('change', () => harmonyMode = harmSel.value);
-  scaleBtn.addEventListener('click', () => {
-    snapScale = !snapScale;
-    scaleBtn.setAttribute('aria-pressed', snapScale);
-    scaleBtn.textContent = snapScale ? 'Snap: on' : 'Snap: off';
-  });
-  vibBtn.addEventListener('click', () => {
-    vibrato = !vibrato;
-    vibBtn.setAttribute('aria-pressed', vibrato);
-    // textContent is updated every frame in applyControl (it also shows wiggle boost %)
-  });
-  handsToggleBtn.addEventListener('click', () => {
-    showHands = !showHands;
-    handsToggleBtn.setAttribute('aria-pressed', showHands);
-    handsToggleBtn.textContent = 'Hands: ' + (showHands ? 'on' : 'off');
-  });
-  guidesToggleBtn.addEventListener('click', () => {
-    showGuides = !showGuides;
-    guidesToggleBtn.setAttribute('aria-pressed', showGuides);
-    guidesToggleBtn.textContent = 'Guides: ' + (showGuides ? 'on' : 'off');
-  });
-  hudToggleBtn.addEventListener('click', () => {
-    showHUD = !showHUD;
-    hudToggleBtn.setAttribute('aria-pressed', showHUD);
-    hudToggleBtn.textContent = 'HUD: ' + (showHUD ? 'on' : 'off');
-  });
+  // ---------------- tab switching ----------------
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab-btn').forEach(b => {
-        b.classList.remove('active');
-        b.setAttribute('aria-selected', 'false');
-      });
+      document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
       document.querySelectorAll('.tab-panel').forEach(p => p.hidden = true);
-      btn.classList.add('active');
-      btn.setAttribute('aria-selected', 'true');
+      btn.classList.add('active'); btn.setAttribute('aria-selected', 'true');
       document.getElementById('panel-' + btn.dataset.tab).hidden = false;
     });
   });
+
+  // ---------------- initial UI sync ----------------
+  renderPresetSections();
+  setNodeCount(+nodeCountSel.value);
+  applyShape(SHAPES[0], false);
+  pulseDepthSlider.dispatchEvent(new Event('input'));
+  resizeCanvas();
+  syncCamVisibility();
 })();
 </script>
 </body>
