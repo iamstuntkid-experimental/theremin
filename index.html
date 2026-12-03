@@ -132,6 +132,10 @@
   .hud-corner.show { opacity: 1; }
   #guidanceHud { left: 10px; }
   #guidanceHud .hud-dim { color: var(--cream-dim); }
+  .hud-match {
+    right: 10px; color: var(--glow); font-size: 11px;
+    letter-spacing: .1em; text-transform: uppercase;
+  }
   .fs-btn {
     position: absolute; top: 10px; right: 10px; z-index: 5;
     width: 30px; height: 30px;
@@ -175,6 +179,15 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .hand-dots { display: inline-flex; gap: 5px; vertical-align: middle; }
+  .hand-dots .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #0e0e0e;
+    border: 1.5px solid var(--glow);
+    display: inline-block;
+  }
+  .hand-dots .dot.filled { background: var(--glow); }
+
   .tabbar {
     display: flex;
     gap: 4px;
@@ -259,6 +272,7 @@
   }
   select:focus-visible, .toggle:focus-visible, input[type=range]:focus-visible, .text-input:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 
+  .mode-controls[hidden] { display: none; }
   .lens-controls[hidden] { display: none; }
 
   input[type=range] {
@@ -331,22 +345,23 @@
     <canvas id="viz"></canvas>
     <div id="statusNote"></div>
     <div class="hud-corner" id="guidanceHud"></div>
+    <div class="hud-corner hud-match" id="matchLabel"></div>
     <button id="fullscreenBtn" class="fs-btn" title="Fullscreen" aria-label="Toggle fullscreen">⛶</button>
     <div class="veil" id="veil">
       <div class="veil-title">Frequency Lab</div>
-      <p>The orb is a scope trace of the sound itself — left channel across, right channel up. Pinch a <b>node</b> and pull to bend the waveform; pinch open space to slide <b>pitch</b> and <b>spin</b>. Hold <b>both hands open</b> to undo your bends. <b>Headphones recommended.</b></p>
+      <p>Raise and lower each hand to play the <b>orb</b> — left hand and right hand each drive one control of whichever <b>technique</b> you pick. Move your hands <b>apart or together</b> to grow and shrink it. <b>Headphones recommended</b> for Binaural Beats.</p>
       <button class="power" id="beginBtn">⏻ &nbsp;Open Channel</button>
     </div>
   </div>
 
   <div class="readouts">
     <div class="dial">
-      <div class="label">Shape</div>
-      <div class="value" id="shapeOut">Circle</div>
+      <div class="label">Technique</div>
+      <div class="value" id="modeOut">Binaural</div>
     </div>
     <div class="dial">
-      <div class="label">Spin</div>
-      <div class="value" id="spinReadout">0.2 Hz</div>
+      <div class="label">Frequency</div>
+      <div class="value" id="freqOut">10 Hz beat</div>
     </div>
   </div>
 
@@ -356,32 +371,63 @@
   </div>
 
   <div class="tab-panel" id="panel-presets" role="tabpanel">
-    <label class="control">Pitch
-      <input type="range" id="pitchSlider" min="40" max="500" value="180" aria-label="Fundamental frequency">
-      <output id="pitchOut">180 Hz</output>
-    </label>
-    <label class="control">Spin
-      <input type="range" id="spinSlider" min="0" max="40" step="0.1" value="0.2" aria-label="Spin rate">
-      <output id="spinOut">0.2 Hz</output>
-    </label>
-    <label class="control">Pulse
-      <input type="range" id="pulseSlider" min="0" max="20" step="0.1" value="0" aria-label="Pulse rate">
-      <output id="pulseOut">off</output>
-    </label>
-    <label class="control">Depth
-      <input type="range" id="pulseDepthSlider" min="10" max="100" value="80" aria-label="Pulse depth">
-      <output id="pulseDepthOut">80%</output>
-    </label>
-    <label class="control full-row">Nodes
-      <select id="nodeCountSel" aria-label="Number of grab nodes">
-        <option value="6">6 — big targets</option>
-        <option value="8" selected>8 — balanced</option>
-        <option value="12">12 — fine detail</option>
+    <label class="control full-row">Technique
+      <select id="modeSel" aria-label="Sound technique">
+        <option value="binaural" selected>Binaural Beats</option>
+        <option value="isochronic">Isochronic Tones</option>
+        <option value="triad">Triad Drone</option>
       </select>
     </label>
-    <div class="toggle-row">
-      <button class="toggle" id="resetShapeBtn" aria-pressed="false">Reset Warps</button>
+
+    <div class="mode-controls" data-mode="binaural">
+      <label class="control full-row">Stereo Mode
+        <select id="binauralStereoSel" aria-label="Binaural stereo routing">
+          <option value="binaural" selected>Binaural (headphones)</option>
+          <option value="monaural">Monaural (speakers OK)</option>
+        </select>
+      </label>
+      <label class="control">Carrier
+        <input type="range" id="binCarrier" min="40" max="500" value="200" aria-label="Binaural carrier frequency">
+        <output id="binCarrierOut">200 Hz</output>
+      </label>
+      <label class="control">Beat
+        <input type="range" id="binBeat" min="1" max="45" value="10" aria-label="Binaural beat frequency">
+        <output id="binBeatOut">10 Hz</output>
+      </label>
     </div>
+
+    <div class="mode-controls" data-mode="isochronic" hidden>
+      <label class="control">Carrier
+        <input type="range" id="isoCarrier" min="40" max="500" value="180" aria-label="Isochronic carrier frequency">
+        <output id="isoCarrierOut">180 Hz</output>
+      </label>
+      <label class="control">Pulse Rate
+        <input type="range" id="isoPulse" min="1" max="45" value="10" aria-label="Isochronic pulse rate">
+        <output id="isoPulseOut">10 Hz</output>
+      </label>
+    </div>
+
+    <div class="mode-controls" data-mode="triad" hidden>
+      <label class="control">Root
+        <input type="range" id="triadRoot" min="40" max="500" value="180" aria-label="Triad root frequency">
+        <output id="triadRootOut">180 Hz</output>
+      </label>
+      <label class="control">Spread
+        <input type="range" id="triadSpread" min="0.5" max="19" step="0.1" value="4" aria-label="Triad spread in semitones">
+        <output id="triadSpreadOut">4 st</output>
+      </label>
+    </div>
+
+    <label class="control full-row">Tone Color
+      <select id="voiceSel" aria-label="Oscillator tone color">
+        <option value="sine" selected>Sine (Smooth)</option>
+        <option value="triangle">Triangle (Soft)</option>
+      </select>
+    </label>
+    <label class="control full-row">Harmonics
+      <input type="range" id="harmonicsSlider" min="0" max="100" value="0" aria-label="Harmonics mix">
+      <output id="harmonicsOut">0%</output>
+    </label>
 
     <div class="preset-divider"></div>
     <div id="presetSections"></div>
@@ -419,13 +465,17 @@
         <output id="duoHighlightHueOut">0°</output>
       </label>
     </div>
-    <label class="control full-row">Trace Hue
+    <label class="control full-row">Overlay Tint Hue
       <input type="range" id="overlayHueSlider" min="0" max="360" value="0" aria-label="Overlay tint hue">
       <output id="overlayHueOut">0°</output>
     </label>
-    <label class="control full-row">Trace Saturation
+    <label class="control full-row">Overlay Saturation
       <input type="range" id="overlaySatSlider" min="0" max="100" value="100" aria-label="Overlay tint saturation">
       <output id="overlaySatOut">100%</output>
+    </label>
+    <label class="control full-row">Persistence
+      <input type="range" id="trailSlider" min="0" max="100" value="45" aria-label="Orb trail persistence">
+      <output id="trailOut">45%</output>
     </label>
     <label class="control">Frame
       <select id="aspectSel" aria-label="Recording aspect ratio">
@@ -471,8 +521,9 @@
   </div>
 
   <p class="safety-note">
-    <b>🎧 Headphones recommended</b> — the figure is the left channel drawn across and the right channel drawn up, and Spin is clearest with one channel in each ear. Speakers work too.
-    <b>Photosensitivity:</b> if you have epilepsy or a history of seizures, check with a doctor before using pulsing sound or visuals. The on-screen pulse is held to 3 Hz or slower; the sound can pulse faster.
+    <b>🎧 True Binaural beats need stereo headphones</b> — over speakers both ears hear the same mix and there's no beat to perceive. Switch Stereo Mode to Monaural (in the Binaural technique controls) to use speakers instead.
+    If you have epilepsy or a history of seizures, check with a doctor before using rhythmic audio.
+    This tool is for relaxation and focus support — it isn't a medical device and doesn't diagnose or treat any condition.
   </p>
 </div>
 
@@ -490,16 +541,21 @@
   const beginBtn = document.getElementById('beginBtn');
   const statusNote = document.getElementById('statusNote');
   const guidanceHud = document.getElementById('guidanceHud');
+  const matchLabel = document.getElementById('matchLabel');
   const fullscreenBtn = document.getElementById('fullscreenBtn');
-  const shapeOut = document.getElementById('shapeOut');
-  const spinReadout = document.getElementById('spinReadout');
+  const modeOut = document.getElementById('modeOut');
+  const freqOut = document.getElementById('freqOut');
 
-  const pitchSlider = document.getElementById('pitchSlider'), pitchOut = document.getElementById('pitchOut');
-  const spinSlider = document.getElementById('spinSlider'), spinOut = document.getElementById('spinOut');
-  const pulseSlider = document.getElementById('pulseSlider'), pulseOut = document.getElementById('pulseOut');
-  const pulseDepthSlider = document.getElementById('pulseDepthSlider'), pulseDepthOut = document.getElementById('pulseDepthOut');
-  const nodeCountSel = document.getElementById('nodeCountSel');
-  const resetShapeBtn = document.getElementById('resetShapeBtn');
+  const modeSel = document.getElementById('modeSel');
+  const binauralStereoSel = document.getElementById('binauralStereoSel');
+  const binCarrier = document.getElementById('binCarrier'), binCarrierOut = document.getElementById('binCarrierOut');
+  const binBeat = document.getElementById('binBeat'), binBeatOut = document.getElementById('binBeatOut');
+  const isoCarrier = document.getElementById('isoCarrier'), isoCarrierOut = document.getElementById('isoCarrierOut');
+  const isoPulse = document.getElementById('isoPulse'), isoPulseOut = document.getElementById('isoPulseOut');
+  const triadRoot = document.getElementById('triadRoot'), triadRootOut = document.getElementById('triadRootOut');
+  const triadSpread = document.getElementById('triadSpread'), triadSpreadOut = document.getElementById('triadSpreadOut');
+  const voiceSel = document.getElementById('voiceSel');
+  const harmonicsSlider = document.getElementById('harmonicsSlider'), harmonicsOut = document.getElementById('harmonicsOut');
 
   const camToggleBtn = document.getElementById('camToggleBtn');
   const spectrumToggleBtn = document.getElementById('spectrumToggleBtn');
@@ -511,6 +567,7 @@
   const duoHighlightHueSlider = document.getElementById('duoHighlightHueSlider'), duoHighlightHueOut = document.getElementById('duoHighlightHueOut');
   const overlayHueSlider = document.getElementById('overlayHueSlider'), overlayHueOut = document.getElementById('overlayHueOut');
   const overlaySatSlider = document.getElementById('overlaySatSlider'), overlaySatOut = document.getElementById('overlaySatOut');
+  const trailSlider = document.getElementById('trailSlider'), trailOut = document.getElementById('trailOut');
   const aspectSel = document.getElementById('aspectSel');
   const brightnessSlider = document.getElementById('brightnessSlider'), brightnessOut = document.getElementById('brightnessOut');
   const contrastSlider = document.getElementById('contrastSlider'), contrastOut = document.getElementById('contrastOut');
@@ -557,72 +614,76 @@
   const postBuf = document.createElement('canvas');
   const postCtx = postBuf.getContext('2d');
 
-  // ---------------- the shape library ----------------
-  // Every shape is two harmonic recipes: one for the left channel (which
-  // draws the horizontal axis) and one for the right (the vertical). The
-  // ratio between them is the silhouette, and those ratios are musical
-  // intervals — 2:1 is an octave, 3:2 a fifth, 5:4 a just major third. So
-  // the figure-8 and the trefoil aren't only shapes, they're chords.
-  // `p` is phase in cycles: 0.25 is a quarter turn, which is what turns a
-  // diagonal line into an open circle.
-  const SHAPES = [
-    { id:'circle',   label:'Circle',    L:[{h:1,a:1,p:0.25}],                    R:[{h:1,a:1,p:0}], pitch:180, spin:0.2,  pulse:0 },
-    { id:'fig8',     label:'Figure 8',  L:[{h:2,a:1,p:0.25}],                    R:[{h:1,a:1,p:0}], pitch:160, spin:0.3,  pulse:0 },
-    { id:'trefoil',  label:'Trefoil',   L:[{h:3,a:1,p:0.25}],                    R:[{h:2,a:1,p:0}], pitch:150, spin:0.4,  pulse:0 },
-    { id:'rose',     label:'Rose',      L:[{h:5,a:1,p:0.25}],                    R:[{h:4,a:1,p:0}], pitch:140, spin:0.5,  pulse:0 },
-    { id:'lattice',  label:'Lattice',   L:[{h:7,a:1,p:0.25}],                    R:[{h:5,a:1,p:0}], pitch:120, spin:0.6,  pulse:0 },
-    { id:'bloom',    label:'Bloom',     L:[{h:1,a:1,p:0.25},{h:3,a:0.35,p:0}],   R:[{h:2,a:1,p:0}], pitch:170, spin:0.5,  pulse:0 },
-    { id:'ribbon',   label:'Ribbon',    L:[{h:2,a:1,p:0.25},{h:5,a:0.22,p:0.5}], R:[{h:3,a:1,p:0}], pitch:150, spin:0.35, pulse:0 },
-    { id:'drift',    label:'Drift',     L:[{h:5,a:1,p:0.25}],                    R:[{h:4,a:1,p:0}], pitch:110, spin:2.5,  pulse:0 },
-    { id:'spinweb',  label:'Spin Web',  L:[{h:5,a:1,p:0.25},{h:2,a:0.3,p:0}],    R:[{h:4,a:1,p:0}], pitch:200, spin:11,   pulse:0 },
-    { id:'pulse-eye',label:'Pulse Eye', L:[{h:2,a:1,p:0.25}],                    R:[{h:3,a:1,p:0}], pitch:150, spin:0.4,  pulse:7 },
-    { id:'slow-lung',label:'Slow Lung', L:[{h:1,a:1,p:0.25}],                    R:[{h:1,a:1,p:0}], pitch:100, spin:0.15, pulse:3 },
-    { id:'flicker',  label:'Flicker',   L:[{h:3,a:1,p:0.25}],                    R:[{h:4,a:1,p:0}], pitch:180, spin:0.8,  pulse:14 },
+  // ---------------- preset library ----------------
+  // Every preset carries goal / band / technique so one dataset can be viewed
+  // three different ways (the three Presets sub-tabs) without duplicating data.
+  const PRESETS = [
+    { id:'bin-delta',  label:'Deep Sleep',        technique:'binaural',   carrier:190, beat:2,  band:'delta', goal:'wind-down' },
+    { id:'bin-theta',  label:'Meditative Drift',  technique:'binaural',   carrier:200, beat:6,  band:'theta', goal:'calm' },
+    { id:'bin-alpha',  label:'Relaxed Alpha',     technique:'binaural',   carrier:210, beat:10, band:'alpha', goal:'calm' },
+    { id:'bin-beta',   label:'Steady Focus',      technique:'binaural',   carrier:220, beat:16, band:'beta',  goal:'focus' },
+    { id:'bin-gamma',  label:'Gamma Focus',       technique:'binaural',   carrier:200, beat:40, band:'gamma', goal:'focus' },
+    { id:'iso-delta',  label:'Slow Wind-down',    technique:'isochronic', carrier:160, pulse:3,  band:'delta', goal:'wind-down' },
+    { id:'iso-theta',  label:'Theta Drift',       technique:'isochronic', carrier:170, pulse:6,  band:'theta', goal:'calm' },
+    { id:'iso-alpha',  label:'Alpha Ease',        technique:'isochronic', carrier:180, pulse:10, band:'alpha', goal:'calm' },
+    { id:'iso-gamma',  label:'Gamma Pulse',       technique:'isochronic', carrier:190, pulse:40, band:'gamma', goal:'focus' },
+    { id:'triad-cluster', label:'Tight Cluster', technique:'triad', root:200, spread:1.5, band:null, goal:'focus' },
+    { id:'triad-fifth',   label:'Open Fifth',    technique:'triad', root:180, spread:7,   band:null, goal:'calm' },
+    { id:'triad-octave',  label:'Wide Octave',   technique:'triad', root:160, spread:12,  band:null, goal:'wind-down' },
   ];
-  let activeShape = SHAPES[0];
+  const GOAL_ORDER = ['focus', 'calm', 'wind-down'];
+  const GOAL_LABELS = { focus: 'Focus', calm: 'Calm', 'wind-down': 'Wind-down' };
+  let activePresetId = null;
 
-  function shapeMeta(s) {
-    const hl = s.L[0].h, hr = s.R[0].h;
-    const g = (a, b) => b ? g(b, a % b) : a;
-    const d = g(hl, hr);
-    return (hl / d) + ':' + (hr / d) + (s.pulse ? ' · pulsed' : '');
+  function techniqueLabel(t) {
+    return { binaural:'Binaural', isochronic:'Isochronic', triad:'Triad' }[t] || t;
+  }
+  function presetMeta(p) {
+    const bandStr = p.band ? p.band : '';
+    return techniqueLabel(p.technique) + (bandStr ? ' · ' + bandStr : '');
   }
   function renderPresetSections() {
     presetSections.innerHTML = '';
-    const section = document.createElement('div');
-    section.className = 'preset-section';
-    const heading = document.createElement('div');
-    heading.className = 'preset-section-heading';
-    heading.textContent = 'Shapes';
-    section.appendChild(heading);
-    const grid = document.createElement('div');
-    grid.className = 'preset-grid';
-    for (const s of SHAPES) {
-      const card = document.createElement('button');
-      card.className = 'preset-card' + (s.id === activeShape.id ? ' active' : '');
-      card.innerHTML = '<div class="pc-label">' + s.label + '</div><div class="pc-meta">' + shapeMeta(s) + '</div>';
-      card.addEventListener('click', () => applyShape(s, true));
-      grid.appendChild(card);
+    for (const goal of GOAL_ORDER) {
+      const list = PRESETS.filter(p => p.goal === goal);
+      if (list.length === 0) continue;
+      const section = document.createElement('div');
+      section.className = 'preset-section';
+      const heading = document.createElement('div');
+      heading.className = 'preset-section-heading';
+      heading.textContent = GOAL_LABELS[goal];
+      section.appendChild(heading);
+      const grid = document.createElement('div');
+      grid.className = 'preset-grid';
+      for (const p of list) {
+        const card = document.createElement('button');
+        card.className = 'preset-card' + (p.id === activePresetId ? ' active' : '');
+        card.innerHTML = '<div class="pc-label">' + p.label + '</div><div class="pc-meta">' + presetMeta(p) + '</div>';
+        card.addEventListener('click', () => applyPreset(p));
+        grid.appendChild(card);
+      }
+      section.appendChild(grid);
+      presetSections.appendChild(section);
     }
-    section.appendChild(grid);
-    presetSections.appendChild(section);
   }
+  renderPresetSections();
 
-  // Loading a shape resets the warps — otherwise you'd carry the last
-  // shape's dents onto a silhouette they were never meant for, and nothing
-  // on screen would explain why the new preset looks wrong.
-  function applyShape(s, announce) {
-    activeShape = s;
-    clearNodeWarps();
-    snapshotDefaultWarps(); // a clean silhouette is this shape's default
-    setPitchHz(s.pitch);
-    setSpinHz(s.spin);
-    pulseSlider.value = s.pulse;
-    pulseSlider.dispatchEvent(new Event('input'));
-    rebuildBaseTables();
-    shapeOut.textContent = s.label;
+  function applyPreset(p) {
+    activePresetId = p.id;
+    modeSel.value = p.technique;
+    modeSel.dispatchEvent(new Event('change'));
+    if (p.technique === 'binaural') {
+      binCarrier.value = p.carrier; binCarrier.dispatchEvent(new Event('input'));
+      binBeat.value = p.beat; binBeat.dispatchEvent(new Event('input'));
+    } else if (p.technique === 'isochronic') {
+      isoCarrier.value = p.carrier; isoCarrier.dispatchEvent(new Event('input'));
+      isoPulse.value = p.pulse; isoPulse.dispatchEvent(new Event('input'));
+    } else if (p.technique === 'triad') {
+      triadRoot.value = p.root; triadRoot.dispatchEvent(new Event('input'));
+      triadSpread.value = p.spread; triadSpread.dispatchEvent(new Event('input'));
+    }
     renderPresetSections();
-    if (announce) flash('SHAPE: ' + s.label.toUpperCase(), 1800);
+    flash('NOW PLAYING: ' + p.label.toUpperCase(), 2200);
   }
 
   // ---------------- status flash ----------------
@@ -634,231 +695,181 @@
     flashTimer = setTimeout(() => { statusNote.style.display = 'none'; }, ms || 2000);
   }
 
-  // ---------------- audio engine: one stereo pair ----------------
-  // Two oscillators, hard-panned. Both run on the same fundamental so that
-  // a single wavetable index means one unambiguous moment in the figure —
-  // if they ran at genuinely different frequencies the closed curve would
-  // only repeat every few cycles and a node would land in several places at
-  // once. The shape's frequency ratio therefore lives in the *harmonic
-  // content* of each channel's wave, not in the oscillator frequencies.
-  // The right oscillator carries a small offset on top (Spin), which slides
-  // the two channels' phase against each other and makes the figure rotate.
+  // ---------------- audio engine ----------------
   let audio = null, masterGain = null, analyser = null, compressor = null;
-  let oscL = null, oscR = null, panL = null, panR = null, chanGainL = null, chanGainR = null;
-  let pulseGain = null, pulseLfo = null, pulseSmoother = null, pulseDepthGain = null;
-
-  const TABLE_N = 256;    // samples in one cycle of each channel's wave
-  const HARMONICS = 32;   // harmonics we resynthesize — doubles as a gentle anti-alias limit
-  const baseL = new Float32Array(TABLE_N), baseR = new Float32Array(TABLE_N);
-  const tableL = new Float32Array(TABLE_N), tableR = new Float32Array(TABLE_N);
-
-  let pitchHz = 180, spinHz = 0.2, pulseHz = 0, pulseDepth = 0.8;
+  let binOscL, binOscR, binPanL, binPanR, binGainL, binGainR, binHarmOsc, binHarmGain;
+  let binauralStereoMode = 'binaural';
+  let isoCarrierOsc, isoModOsc, isoModSmoother, isoModAmpGain, isoEnvGain, isoModeGain, isoHarmOsc, isoHarmGain;
+  let triadOscRoot, triadOscLow, triadOscHigh, triadModeGain;
+  let currentMode = 'binaural';
 
   function initAudio() {
     audio = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
     masterGain = audio.createGain(); masterGain.gain.value = 0; // starts silent — startEngine fades it in
     analyser = audio.createAnalyser(); analyser.fftSize = 2048;
     compressor = audio.createDynamicsCompressor();
+    masterGain.connect(compressor).connect(analyser).connect(audio.destination);
 
-    // Global pulse gate, borrowed intact from the old isochronic mode: a
-    // square LFO through a 300Hz lowpass before it touches a gain. The
-    // filter is not decoration — an unfiltered square modulating gain
-    // clicked audibly on every edge.
-    pulseGain = audio.createGain(); pulseGain.gain.value = 1;
-    pulseLfo = audio.createOscillator(); pulseLfo.type = 'square'; pulseLfo.frequency.value = 1;
-    pulseSmoother = audio.createBiquadFilter();
-    pulseSmoother.type = 'lowpass'; pulseSmoother.frequency.value = 300; pulseSmoother.Q.value = 0.7;
-    pulseDepthGain = audio.createGain(); pulseDepthGain.gain.value = 0; // 0 = pulse off
-    pulseLfo.connect(pulseSmoother).connect(pulseDepthGain).connect(pulseGain.gain);
-    pulseLfo.start();
+    // ---- binaural: two oscillators, panned per the Stereo Mode select.
+    // True Binaural hard-pans them apart (the two ears carrying different
+    // tones IS the mechanism); Monaural centers both so they physically sum
+    // into one waveform with a real, speaker-audible beat.
+    binOscL = audio.createOscillator(); binOscL.type = voiceSel.value;
+    binOscR = audio.createOscillator(); binOscR.type = voiceSel.value;
+    binPanL = audio.createStereoPanner(); binPanL.pan.value = -1;
+    binPanR = audio.createStereoPanner(); binPanR.pan.value = 1;
+    binGainL = audio.createGain(); binGainL.gain.value = 0;
+    binGainR = audio.createGain(); binGainR.gain.value = 0;
+    binOscL.connect(binPanL).connect(binGainL).connect(masterGain);
+    binOscR.connect(binPanR).connect(binGainR).connect(masterGain);
+    binOscL.start(); binOscR.start();
+    // Harmonics: a quiet octave-up sine, center-panned (not split L/R) so it
+    // never introduces a second, unwanted beat frequency of its own — it
+    // just sits behind the two ears doing the actual binaural work.
+    binHarmOsc = audio.createOscillator(); binHarmOsc.type = 'sine';
+    binHarmGain = audio.createGain(); binHarmGain.gain.value = 0;
+    binHarmOsc.connect(binHarmGain).connect(masterGain);
+    binHarmOsc.start();
 
-    oscL = audio.createOscillator(); oscR = audio.createOscillator();
-    panL = audio.createStereoPanner(); panL.pan.value = -1;
-    panR = audio.createStereoPanner(); panR.pan.value = 1;
-    chanGainL = audio.createGain(); chanGainL.gain.value = 0.5;
-    chanGainR = audio.createGain(); chanGainR.gain.value = 0.5;
-    oscL.connect(panL).connect(chanGainL).connect(pulseGain);
-    oscR.connect(panR).connect(chanGainR).connect(pulseGain);
-    pulseGain.connect(masterGain).connect(compressor).connect(analyser).connect(audio.destination);
+    // ---- isochronic: one carrier, gated on/off by a square-wave LFO
+    // riding on the envelope gain's AudioParam (no ScriptProcessor needed)
+    isoCarrierOsc = audio.createOscillator(); isoCarrierOsc.type = voiceSel.value;
+    isoEnvGain = audio.createGain(); isoEnvGain.gain.value = 0.5;
+    isoModOsc = audio.createOscillator(); isoModOsc.type = 'square';
+    isoModSmoother = audio.createBiquadFilter(); isoModSmoother.type = 'lowpass';
+    isoModSmoother.frequency.value = 300; isoModSmoother.Q.value = 0.7;
+    isoModAmpGain = audio.createGain(); isoModAmpGain.gain.value = 0.5;
+    isoModOsc.connect(isoModSmoother).connect(isoModAmpGain).connect(isoEnvGain.gain);
+    isoModeGain = audio.createGain(); isoModeGain.gain.value = 0;
+    isoCarrierOsc.connect(isoEnvGain).connect(isoModeGain).connect(masterGain);
+    isoCarrierOsc.start(); isoModOsc.start();
+    // Harmonics: octave-up sine feeding into the same envelope gain, so it
+    // pulses together with the fundamental rather than droning underneath it.
+    isoHarmOsc = audio.createOscillator(); isoHarmOsc.type = 'sine';
+    isoHarmGain = audio.createGain(); isoHarmGain.gain.value = 0;
+    isoHarmOsc.connect(isoHarmGain).connect(isoEnvGain);
+    isoHarmOsc.start();
 
-    rebuildBaseTables();
-    buildTables();
-    pushWaves();
-    applyPitchSpin();
-    applyPulse();
-    oscL.start(); oscR.start();
+    // ---- triad drone: three tones (root, plus a symmetric spread above
+    // and below it in semitones) summed together — three overlapping beat
+    // frequencies at once instead of one, for a richer texture than a
+    // single binaural/isochronic beat.
+    triadOscRoot = audio.createOscillator(); triadOscRoot.type = voiceSel.value;
+    triadOscLow = audio.createOscillator(); triadOscLow.type = voiceSel.value;
+    triadOscHigh = audio.createOscillator(); triadOscHigh.type = voiceSel.value;
+    const triadSumGain = audio.createGain();
+    triadModeGain = audio.createGain(); triadModeGain.gain.value = 0;
+    triadOscRoot.connect(triadSumGain);
+    triadOscLow.connect(triadSumGain);
+    triadOscHigh.connect(triadSumGain);
+    triadSumGain.connect(triadModeGain).connect(masterGain);
+    triadOscRoot.start(); triadOscLow.start(); triadOscHigh.start();
+
+    applyFrequencies();
+    selectMode(currentMode, true);
+    applyToneColor();
+    applyHarmonics();
+    applyBinauralStereoMode(true);
   }
 
-  // ---------------- the wavetables ----------------
-  // baseL/baseR are the loaded shape. tableL/tableR are that shape plus the
-  // node warps, and they are the single source of truth for both what you
-  // hear and what gets drawn — which is why a handle can never drift off
-  // the curve it belongs to.
-  function rebuildBaseTables() {
-    baseL.fill(0); baseR.fill(0);
-    for (let n = 0; n < TABLE_N; n++) {
-      const t = n / TABLE_N;
-      for (const term of activeShape.L) baseL[n] += term.a * Math.sin(2 * Math.PI * (term.h * t + term.p));
-      for (const term of activeShape.R) baseR[n] += term.a * Math.sin(2 * Math.PI * (term.h * t + term.p));
+  function updateFreqReadout() {
+    let label = '—';
+    if (currentMode === 'binaural') label = binBeat.value + ' Hz beat';
+    else if (currentMode === 'isochronic') label = isoPulse.value + ' Hz pulse';
+    else if (currentMode === 'triad') label = (+triadSpread.value).toFixed(1) + ' st spread';
+    freqOut.textContent = label;
+  }
+
+  function selectMode(mode, instant) {
+    currentMode = mode;
+    const targets = { binaural: 0, isochronic: 0, triad: 0 };
+    targets[mode] = 1;
+    const tc = instant ? 0 : 0.15;
+    const set = (node, v) => instant ? (node.gain.value = v) : node.gain.setTargetAtTime(v, audio.currentTime, tc);
+    if (audio) {
+      set(binGainL, targets.binaural); set(binGainR, targets.binaural);
+      set(isoModeGain, targets.isochronic);
+      set(triadModeGain, targets.triad);
     }
-    scalePair(baseL, baseR, 1);
-    markTablesDirty();
+    document.querySelectorAll('.mode-controls').forEach(el => { el.hidden = el.dataset.mode !== mode; });
+    const names = { binaural: 'Binaural', isochronic: 'Isochronic', triad: 'Triad' };
+    modeOut.textContent = names[mode];
+    updateFreqReadout();
+    applyHarmonics();
   }
 
-  // Both channels are always scaled by the same factor, never separately —
-  // normalizing them independently would quietly change the figure's
-  // proportions, which is the one thing that has to stay honest.
-  function scalePair(a, b, targetPeak) {
-    let peak = 0;
-    for (let n = 0; n < TABLE_N; n++) {
-      const p = Math.max(Math.abs(a[n]), Math.abs(b[n]));
-      if (p > peak) peak = p;
-    }
-    if (peak < 1e-6) return;
-    const k = targetPeak / peak;
-    for (let n = 0; n < TABLE_N; n++) { a[n] *= k; b[n] *= k; }
-  }
-
-  // A ceiling, deliberately NOT a normalization. Rescaling the warped table
-  // back to a unit peak every frame would mean pulling one node shrank
-  // everything else — every node coupled to every other node, the exact
-  // symmetric lock this instrument is supposed to avoid. So warps are left
-  // at their true size and only a genuinely runaway peak gets pulled in.
-  const WARP_CEILING = 1.75; // sits just above one fully-pulled node, so a single warp never rescales anything
-  function applyCeiling(a, b) {
-    let peak = 0;
-    for (let n = 0; n < TABLE_N; n++) {
-      const p = Math.max(Math.abs(a[n]), Math.abs(b[n]));
-      if (p > peak) peak = p;
-    }
-    if (peak > WARP_CEILING) scalePair(a, b, WARP_CEILING);
-  }
-
-  // A node's pull is spread over a raised-cosine window rather than poked
-  // into one sample: a single-sample spike is a click and a wall of
-  // harmonics, where a smooth bump is an audible bend.
-  function buildTables() {
-    tableL.set(baseL); tableR.set(baseR);
-    const step = TABLE_N / nodeCount;
-    const half = Math.max(2, Math.round(step * 0.75));
-    for (let k = 0; k < nodeCount; k++) {
-      const off = nodeWarp[k];
-      if (!off || (off.x === 0 && off.y === 0)) continue;
-      const center = k * step;
-      for (let d = -half; d <= half; d++) {
-        const w = 0.5 * (1 + Math.cos(Math.PI * d / half)); // 1 at the node, 0 at the edges
-        let i = Math.round(center + d) % TABLE_N;
-        if (i < 0) i += TABLE_N;
-        tableL[i] += off.x * w;
-        tableR[i] += off.y * w;
-      }
-    }
-    applyCeiling(tableL, tableR);
-  }
-
-  // Forward DFT with precomputed basis rows — 32 harmonics over 256 samples
-  // is 16k multiplies per channel, cheap enough to run on a throttle rather
-  // than needing a real FFT.
-  const dftCos = [], dftSin = [];
-  for (let k = 1; k <= HARMONICS; k++) {
-    const c = new Float32Array(TABLE_N), s = new Float32Array(TABLE_N);
-    for (let n = 0; n < TABLE_N; n++) {
-      const a = 2 * Math.PI * k * n / TABLE_N;
-      c[n] = Math.cos(a); s[n] = Math.sin(a);
-    }
-    dftCos.push(c); dftSin.push(s);
-  }
-  const waveReal = new Float32Array(HARMONICS + 1), waveImag = new Float32Array(HARMONICS + 1);
-  function waveFromTable(tab) {
-    waveReal.fill(0); waveImag.fill(0);
-    for (let k = 1; k <= HARMONICS; k++) {
-      const c = dftCos[k - 1], s = dftSin[k - 1];
-      let ar = 0, ai = 0;
-      for (let n = 0; n < TABLE_N; n++) { ar += tab[n] * c[n]; ai += tab[n] * s[n]; }
-      waveReal[k] = (2 / TABLE_N) * ar;
-      waveImag[k] = (2 / TABLE_N) * ai;
-    }
-    // disableNormalization so the wave keeps the exact amplitude the table
-    // has — otherwise Web Audio rescales each channel independently and the
-    // sound stops matching the drawn proportions.
-    return audio.createPeriodicWave(waveReal, waveImag, { disableNormalization: true });
-  }
-
-  let tablesDirty = true, lastWavePush = 0;
-  function markTablesDirty() { tablesDirty = true; }
-  // Tables are rebuilt every frame they change (a few hundred writes, so the
-  // drawing never lags your hand) but the oscillators are only re-waved on a
-  // throttle, since swapping a PeriodicWave mid-cycle is the expensive part
-  // and the one most likely to tick.
-  function pushWaves() {
+  function applyFrequencies() {
     if (!audio) return;
-    oscL.setPeriodicWave(waveFromTable(tableL));
-    oscR.setPeriodicWave(waveFromTable(tableR));
-  }
-  function serviceTables(now) {
-    if (!tablesDirty) return;
-    buildTables();
-    if (now - lastWavePush >= 70) { lastWavePush = now; tablesDirty = false; pushWaves(); }
+    const carrier = +binCarrier.value, beat = +binBeat.value;
+    binOscL.frequency.setTargetAtTime(carrier - beat / 2, audio.currentTime, 0.08);
+    binOscR.frequency.setTargetAtTime(carrier + beat / 2, audio.currentTime, 0.08);
+    binHarmOsc.frequency.setTargetAtTime(carrier * 2, audio.currentTime, 0.08);
+    const isoCarrierHz = +isoCarrier.value;
+    isoCarrierOsc.frequency.setTargetAtTime(isoCarrierHz, audio.currentTime, 0.08);
+    isoHarmOsc.frequency.setTargetAtTime(isoCarrierHz * 2, audio.currentTime, 0.08);
+    isoModOsc.frequency.setTargetAtTime(+isoPulse.value, audio.currentTime, 0.08);
+    const triadRootHz = +triadRoot.value, spreadSemi = +triadSpread.value;
+    const spreadRatio = Math.pow(2, spreadSemi / 12);
+    triadOscRoot.frequency.setTargetAtTime(triadRootHz, audio.currentTime, 0.08);
+    triadOscLow.frequency.setTargetAtTime(triadRootHz / spreadRatio, audio.currentTime, 0.08);
+    triadOscHigh.frequency.setTargetAtTime(triadRootHz * spreadRatio, audio.currentTime, 0.08);
+    updateFreqReadout();
   }
 
-  // ---------------- pitch, spin, pulse ----------------
-  function setPitchHz(hz) {
-    pitchHz = Math.min(500, Math.max(40, hz));
-    pitchSlider.value = pitchHz;
-    pitchOut.textContent = Math.round(pitchHz) + ' Hz';
-    applyPitchSpin();
-  }
-  function setSpinHz(hz) {
-    spinHz = Math.min(40, Math.max(0, hz));
-    spinSlider.value = spinHz;
-    spinOut.textContent = spinHz.toFixed(1) + ' Hz';
-    spinReadout.textContent = spinHz.toFixed(1) + ' Hz';
-    applyPitchSpin();
-  }
-  function applyPitchSpin() {
+  function applyToneColor() {
     if (!audio) return;
-    oscL.frequency.setTargetAtTime(pitchHz, audio.currentTime, 0.06);
-    oscR.frequency.setTargetAtTime(pitchHz + spinHz, audio.currentTime, 0.06);
+    const v = voiceSel.value;
+    binOscL.type = v; binOscR.type = v; isoCarrierOsc.type = v;
+    triadOscRoot.type = v; triadOscLow.type = v; triadOscHigh.type = v;
   }
-  function applyPulse() {
+
+  // Binaural Stereo Mode: true Binaural hard-pans the two tones apart;
+  // Monaural centers both so they sum into one waveform with a real,
+  // speaker-audible beat instead of a headphones-only perceptual one.
+  function applyBinauralStereoMode(instant) {
     if (!audio) return;
-    const on = pulseHz > 0.05;
-    pulseLfo.frequency.setTargetAtTime(on ? pulseHz : 1, audio.currentTime, 0.05);
-    // square swings -1..1, so half the depth rides on a base of 1 - half
-    pulseDepthGain.gain.setTargetAtTime(on ? pulseDepth / 2 : 0, audio.currentTime, 0.08);
-    pulseGain.gain.setTargetAtTime(on ? 1 - pulseDepth / 2 : 1, audio.currentTime, 0.08);
+    const pan = binauralStereoMode === 'monaural' ? 0 : 1;
+    if (instant) { binPanL.pan.value = -pan; binPanR.pan.value = pan; }
+    else {
+      binPanL.pan.setTargetAtTime(-pan, audio.currentTime, 0.1);
+      binPanR.pan.setTargetAtTime(pan, audio.currentTime, 0.1);
+    }
+  }
+
+  // Harmonics: mixes in a quiet octave-up sine layer, capped at 35% of the
+  // fundamental even at 100% so it stays a warmth/richness layer rather
+  // than a second competing tone. Binaural's harmonic is center-panned and
+  // gated by mode directly; Isochronic's feeds the exact same envelope/mode
+  // gain its fundamental already uses, so it's gated along with it. Triad
+  // Drone is still the acknowledged gap — three tones with no single
+  // fundamental to layer an octave above.
+  function applyHarmonics() {
+    if (!audio) return;
+    const amt = (+harmonicsSlider.value / 100) * 0.35;
+    binHarmGain.gain.setTargetAtTime(currentMode === 'binaural' ? amt : 0, audio.currentTime, 0.1);
+    isoHarmGain.gain.setTargetAtTime(amt, audio.currentTime, 0.1);
   }
 
   // ---------------- sound tab wiring ----------------
-  pitchSlider.addEventListener('input', () => { setPitchHz(+pitchSlider.value); });
-  spinSlider.addEventListener('input', () => { setSpinHz(+spinSlider.value); });
-  pulseSlider.addEventListener('input', () => {
-    pulseHz = +pulseSlider.value;
-    pulseOut.textContent = pulseHz > 0.05 ? pulseHz.toFixed(1) + ' Hz' : 'off';
-    applyPulse();
+  modeSel.addEventListener('change', () => selectMode(modeSel.value));
+  binauralStereoSel.addEventListener('change', () => {
+    binauralStereoMode = binauralStereoSel.value;
+    applyBinauralStereoMode(false);
   });
-  pulseDepthSlider.addEventListener('input', () => {
-    pulseDepth = +pulseDepthSlider.value / 100;
-    pulseDepthOut.textContent = pulseDepthSlider.value + '%';
-    applyPulse();
-  });
-  nodeCountSel.addEventListener('change', () => {
-    // warps are stored per node index, so they mean nothing once the nodes
-    // move — clearing is the honest response, and it says so out loud
-    const had = nodeWarp.some(o => o.x !== 0 || o.y !== 0);
-    setNodeCount(+nodeCountSel.value);
-    if (had) flash('NODES: ' + nodeCount + ' — WARPS CLEARED', 2000);
-  });
-  resetShapeBtn.addEventListener('click', () => {
-    clearNodeWarps();
-    flash('WARPS CLEARED', 1500);
-  });
+  binCarrier.addEventListener('input', () => { binCarrierOut.textContent = binCarrier.value + ' Hz'; applyFrequencies(); });
+  binBeat.addEventListener('input', () => { binBeatOut.textContent = binBeat.value + ' Hz'; applyFrequencies(); });
+  isoCarrier.addEventListener('input', () => { isoCarrierOut.textContent = isoCarrier.value + ' Hz'; applyFrequencies(); });
+  isoPulse.addEventListener('input', () => { isoPulseOut.textContent = isoPulse.value + ' Hz'; applyFrequencies(); });
+  triadRoot.addEventListener('input', () => { triadRootOut.textContent = Math.round(+triadRoot.value) + ' Hz'; applyFrequencies(); });
+  triadSpread.addEventListener('input', () => { triadSpreadOut.textContent = (+triadSpread.value).toFixed(1) + ' st'; applyFrequencies(); });
+  voiceSel.addEventListener('change', applyToneColor);
+  harmonicsSlider.addEventListener('input', () => { harmonicsOut.textContent = harmonicsSlider.value + '%'; applyHarmonics(); });
 
   // ---------------- display tab wiring ----------------
   let cameraVisible = true, handTrackingEnabled = true, showSpectrum = true, guidanceOn = false, lowPowerMode = false;
   // Canvas shadowBlur (the glow behind overlays/spectrum) is one of the
   // pricier 2D canvas operations — Low Power mode skips it entirely.
-  function setShadow(blurAmount) { vctx.shadowBlur = lowPowerMode ? 0 : blurAmount; }
+  function setShadow(ctx, blurAmount) { ctx.shadowBlur = lowPowerMode ? 0 : blurAmount; }
   let currentLens = 'glow';
 
   function syncCamVisibility() {
@@ -882,7 +893,6 @@
   lowPowerToggleBtn.addEventListener('click', () => {
     lowPowerMode = !lowPowerMode;
     lowPowerToggleBtn.setAttribute('aria-pressed', lowPowerMode);
-    resizeCanvas(); // Low Power also renders at 1:1 instead of ~1080p
   });
   filterSel.addEventListener('change', () => {
     currentLens = filterSel.value;
@@ -896,12 +906,14 @@
   duoHighlightHueSlider.addEventListener('input', () => { duoHighlightHueOut.textContent = duoHighlightHueSlider.value + '°'; });
   overlayHueSlider.addEventListener('input', () => { overlayHueOut.textContent = overlayHueSlider.value + '°'; });
   overlaySatSlider.addEventListener('input', () => { overlaySatOut.textContent = overlaySatSlider.value + '%'; });
+  trailSlider.addEventListener('input', () => {
+    trailPersist = +trailSlider.value / 100;
+    trailOut.textContent = trailSlider.value + '%';
+  });
   const ASPECT_CAMERA_DIMS = {
-    // 1080p-class requests, to match the ~1080p render; cameras that can't
-    // do it just hand back their closest size
-    'ar-916': { width: 1080, height: 1920 }, // portrait
-    'ar-11':  { width: 1440, height: 1440 }, // square
-    'ar-169': { width: 1920, height: 1080 }, // landscape
+    'ar-916': { width: 720, height: 1280 },  // portrait
+    'ar-11':  { width: 1280, height: 1280 }, // square
+    'ar-169': { width: 1280, height: 720 },  // landscape
   };
   function currentAspectDims() {
     return ASPECT_CAMERA_DIMS[aspectSel.value] || ASPECT_CAMERA_DIMS['ar-916'];
@@ -928,336 +940,110 @@
     if (audio) masterGain.gain.setTargetAtTime(masterVolBase, audio.currentTime, 0.05);
   });
 
-  let latestHands = []; // [{mx,pinchX,pinchY,pinchRatio}, ...] most recent MediaPipe result, 0-2 entries
+  let latestHands = []; // [{x,y,mx}, ...] most recent MediaPipe result, 0-2 entries
+  // Hand separation drives the orb's size and nothing else — it is a purely
+  // visual control now. The old stereo-width bus it used to feed is gone.
+  let orbSpreadTarget = 0.5, orbSpread = 0.5;
 
+  // maps a normalized 0..1 height to a frequency range on a log scale, since
+  // pitch/rate perception is logarithmic — matches how the original
+  // instrument mapped hand height to pitch
   function logMap(norm, min, max) {
     const t = Math.min(1, Math.max(0, norm));
     return min * Math.pow(max / min, t);
   }
-  function logNorm(value, min, max) {
-    const v = Math.min(max, Math.max(min, value));
-    return Math.log(v / min) / Math.log(max / min);
-  }
-  function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
-
-  // ---------------- nodes ----------------
-  // A node is a fixed moment in the cycle — node k sits at wavetable index
-  // k * TABLE_N / nodeCount. Its warp is stored as an offset in wave
-  // amplitude, one component per channel, which is why a drag is 2D: sideways
-  // bends the left channel at that moment, vertical bends the right.
-  const WARP_LIMIT = 0.7; // one node at full pull stays under the table ceiling, and inside the frame
-  let nodeCount = 8;
-  // seeded inline rather than through setNodeCount, which reaches forward to
-  // the grab state declared further down and would trip its own temporal
-  // dead zone if it ran while this file was still evaluating
-  let nodeWarp = Array.from({ length: nodeCount }, () => ({ x: 0, y: 0 }));
-  function setNodeCount(n) {
-    nodeCount = n;
-    nodeWarp = [];
-    for (let k = 0; k < n; k++) nodeWarp.push({ x: 0, y: 0 });
-    snapshotDefaultWarps(); // keep the default list the same length as the live one
-    releaseAllGrabs();
-    markTablesDirty();
-  }
-  function clearNodeWarps() {
-    for (const o of nodeWarp) { o.x = 0; o.y = 0; }
-    releaseAllGrabs();
-    markTablesDirty();
+  function setSliderLive(slider, out, value, unit) {
+    slider.value = value;
+    out.textContent = Math.round(value) + unit;
   }
 
-  // ---------------- the figure ----------------
-  // driftIdx is how far the right channel has slid against the left, in
-  // wavetable samples. Spin advances it; holding a node freezes it, so the
-  // handle can't crawl out from under your fingers while you're pulling it.
-  let driftIdx = 0;
-  let pulsePhase = 0, ampEase = 1;
-
-  // 0.30 of the short side is an un-warped unit-peak figure; a node pulled to
-  // the limit reaches ~1.7x that, which lands right about at the frame edge.
-  // This is the figure's resting size, and it is what handles, grabbing and
-  // dragging all use. Pulse breathing is applied only to the drawn trace
-  // (traceRadius): if the grab geometry breathed too, a motionless hand would
-  // pump its node's warp in and out with the pulse, and at full depth the
-  // handles would shrink to a fifth of their size.
-  function scopeRadius(w, h) { return Math.min(w, h) * 0.30; }
-  function traceRadius(w, h) { return scopeRadius(w, h) * ampEase; }
-  function tableAt(tab, idx) {
-    let i = idx % TABLE_N;
-    if (i < 0) i += TABLE_N;
-    const i0 = Math.floor(i), i1 = (i0 + 1) % TABLE_N, f = i - i0;
-    return tab[i0] * (1 - f) + tab[i1] * f;
-  }
-  function figurePoint(idx, cx, cy, r) {
-    return { x: cx + tableAt(tableL, idx) * r, y: cy - tableAt(tableR, idx + driftIdx) * r };
-  }
-  // Handles sit a little off the curve, pushed out along its normal. Without
-  // that, two nodes whose moments happen to share a crossing point land on
-  // the same pixel and "grab the nearest node" becomes a coin flip.
-  const NODE_STANDOFF = 13;
-  function nodeScreenPos(k, cx, cy, r) {
-    const idx = k * TABLE_N / nodeCount;
-    const p = figurePoint(idx, cx, cy, r);
-    const q = figurePoint(idx + 1.5, cx, cy, r);
-    const tx = q.x - p.x, ty = q.y - p.y;
-    const len = Math.hypot(tx, ty) || 1;
-    let nx = -ty / len, ny = tx / len;
-    if ((p.x - cx) * nx + (p.y - cy) * ny < 0) { nx = -nx; ny = -ny; }
-    return { x: p.x + nx * NODE_STANDOFF, y: p.y + ny * NODE_STANDOFF };
-  }
-
-  // ---------------- pinch tracking ----------------
-  // Thumb tip to index tip, measured against that hand's own palm size so it
-  // reads the same near the lens or at arm's length. Hysteresis keeps a hand
-  // held at the boundary from strobing between grabbed and released.
-  const PINCH_ON = 0.40, PINCH_OFF = 0.60;
-  const NODE_CATCH_PX = 52; // how close a pinch has to start to catch a handle
-  const roleState = { left: { pinched: false }, right: { pinched: false } };
-  const roleHands = { left: null, right: null };
-  const heldNode = { left: null, right: null };   // node index each hand holds
-  const globalDrag = { left: false, right: false }; // pinched empty space instead
-  const dragFrom = { left: null, right: null };
-  let pinchPoints = { left: null, right: null };
-
-  // A role is an identity ("the hand that holds node 3"), not a side of the
-  // screen. At rest, two hands are labelled by which side they're on. But
-  // while either hand is holding something, each keeps its role by matching
-  // to where the hands were last frame — otherwise two hands crossing would
-  // swap labels, and each held node would jump to the other hand.
-  let leftLast = null, rightLast = null; // {x, y}: mirrored palm position
-  function handPos(h) { return { x: h.mx, y: h.my != null ? h.my : h.pinchY }; }
-  function dist2(a, b) { const dx = a.x - b.x, dy = a.y - b.y; return dx * dx + dy * dy; }
+  // Left/right hand roles are assigned by on-screen position (mirrored x),
+  // with a light "stickiness" against each role's last known position so a
+  // hand crossing past the other mid-gesture doesn't instantly swap which
+  // parameter it's driving.
+  let leftLastMx = null, rightLastMx = null;
+  let leftHandY = null, rightHandY = null; // normalized height (1 = hand up), null = no data this frame
+  // How long the role memory survives an empty frame. Short dropouts are
+  // constant with hand tracking and must not reshuffle the roles; a genuine
+  // exit should hand the next pair a clean slate.
+  const ROLE_MEMORY_FRAMES = 45; // ~0.75s at 60fps
+  let handsGoneFrames = 0;
   function assignHandRoles() {
-    roleHands.left = null; roleHands.right = null;
     const hands = latestHands;
-    // with no hands in view there's no identity to keep; the next hands to
-    // appear are labelled by side again
-    if (hands.length === 0) { leftLast = null; rightLast = null; return; }
+    if (hands.length === 0) {
+      leftHandY = null; rightHandY = null;
+      if (++handsGoneFrames > ROLE_MEMORY_FRAMES) { leftLastMx = null; rightLastMx = null; }
+      return;
+    }
+    handsGoneFrames = 0;
     if (hands.length === 1) {
-      const h = hands[0], p = handPos(h);
-      const isLeft = (leftLast && rightLast)
-        ? dist2(p, leftLast) <= dist2(p, rightLast)
+      const h = hands[0];
+      const isLeft = (leftLastMx != null && rightLastMx != null)
+        ? Math.abs(h.mx - leftLastMx) <= Math.abs(h.mx - rightLastMx)
         : h.mx < 0.5;
-      if (isLeft) { roleHands.left = h; leftLast = p; }
-      else { roleHands.right = h; rightLast = p; }
-    } else if (hands.length >= 2) {
-      const [h0, h1] = hands;
-      const p0 = handPos(h0), p1 = handPos(h1);
-      const grabbing = heldNode.left != null || heldNode.right != null || globalDrag.left || globalDrag.right;
-      let h0IsLeft;
-      if (grabbing && leftLast && rightLast) {
-        h0IsLeft = dist2(p0, leftLast) + dist2(p1, rightLast) <= dist2(p0, rightLast) + dist2(p1, leftLast);
-      } else {
-        h0IsLeft = h0.mx <= h1.mx;
-      }
-      const [l, r] = h0IsLeft ? [h0, h1] : [h1, h0];
-      roleHands.left = l; roleHands.right = r;
-      leftLast = handPos(l); rightLast = handPos(r);
-    }
-  }
-
-  // Maps a landmark (normalized, un-mirrored video space) to a pixel on the
-  // overlay canvas. The video is displayed object-fit: cover and mirrored, so
-  // a raw x/y is not where the finger appears on screen once the camera's
-  // aspect differs from the selected Frame — this is the same crop math
-  // drawVideoCover uses, and without it every handle sits off from the hand.
-  function handPointToCanvas(nx, ny, w, h) {
-    const sw = video.videoWidth, sh = video.videoHeight;
-    if (!sw || !sh) return { x: (1 - nx) * w, y: ny * h };
-    const scale = Math.max(w / sw, h / sh);
-    const cw = w / scale, ch = h / scale;
-    const sx = (sw - cw) / 2, sy = (sh - ch) / 2;
-    return { x: w - (nx * sw - sx) * scale, y: (ny * sh - sy) * scale };
-  }
-
-  function releaseGrab(role) {
-    heldNode[role] = null;
-    globalDrag[role] = false;
-    dragFrom[role] = null;
-  }
-  function releaseAllGrabs() { releaseGrab('left'); releaseGrab('right'); }
-  function anyNodeHeld() { return heldNode.left != null || heldNode.right != null; }
-
-  function nearestNode(p, cx, cy, r, taken) {
-    let best = null, bestD = NODE_CATCH_PX;
-    for (let k = 0; k < nodeCount; k++) {
-      if (k === taken) continue;
-      const q = nodeScreenPos(k, cx, cy, r);
-      const d = Math.hypot(q.x - p.x, q.y - p.y);
-      if (d < bestD) { bestD = d; best = k; }
-    }
-    return best;
-  }
-
-  // ---------------- two open hands: put the waveform back ----------------
-  // Both hands held open for RESET_HOLD_S restores the node warps to whatever
-  // they were when the current shape — or saved preset — was loaded. Three
-  // guards keep it from going off by accident, since two open palms is also
-  // just what hands look like when you stop doing anything: it only arms when
-  // there is actually something to undo, it needs the pose held rather than
-  // glimpsed, and it latches so one gesture fires once instead of every frame.
-  const RESET_HOLD_S = 0.9;
-  let defaultWarps = [];
-  let resetHold = 0, resetLatched = false;
-
-  function snapshotDefaultWarps() {
-    defaultWarps = nodeWarp.map(o => ({ x: o.x, y: o.y }));
-  }
-  // Back to the loaded state, not necessarily back to zero — a saved preset
-  // can carry its own warps, and those are its default.
-  function restoreDefaultWarps() {
-    for (let k = 0; k < nodeWarp.length; k++) {
-      const d = defaultWarps[k];
-      nodeWarp[k].x = d ? d.x : 0;
-      nodeWarp[k].y = d ? d.y : 0;
-    }
-    releaseAllGrabs();
-    markTablesDirty();
-  }
-  function warpsDifferFromDefault() {
-    for (let k = 0; k < nodeWarp.length; k++) {
-      const d = defaultWarps[k];
-      const dx = d ? d.x : 0, dy = d ? d.y : 0;
-      if (Math.abs(nodeWarp[k].x - dx) > 1e-4 || Math.abs(nodeWarp[k].y - dy) > 1e-4) return true;
-    }
-    return false;
-  }
-
-  // A finger counts as extended when its tip sits further from the wrist than
-  // its own middle joint does. That ratio is free of both scale and rotation,
-  // so it reads the same at arm's length or right up at the lens, and at any
-  // hand angle. Four fingers only — the thumb lies across the palm at an
-  // angle that makes this particular test unreliable for it.
-  function handIsOpen(lm) {
-    const wx = lm[0].x, wy = lm[0].y;
-    const far = (i) => Math.hypot(lm[i].x - wx, lm[i].y - wy);
-    return far(8) > far(6) * 1.15 && far(12) > far(10) * 1.15
-        && far(16) > far(14) * 1.15 && far(20) > far(18) * 1.15;
-  }
-
-  function updateResetGesture(dt) {
-    const posed = handTrackingEnabled
-      && roleHands.left && roleHands.right
-      && roleHands.left.open && roleHands.right.open
-      && !roleState.left.pinched && !roleState.right.pinched;
-    if (!posed || !warpsDifferFromDefault()) {
-      resetHold = 0;
-      resetLatched = false;
+      const heightNorm = Math.min(1, Math.max(0, 1 - h.y));
+      if (isLeft) { leftHandY = heightNorm; leftLastMx = h.mx; rightHandY = null; }
+      else { rightHandY = heightNorm; rightLastMx = h.mx; leftHandY = null; }
       return;
     }
-    resetHold += dt;
-    if (resetHold >= RESET_HOLD_S && !resetLatched) {
-      resetLatched = true;
-      restoreDefaultWarps();
-      flash('WAVEFORM RESET', 1600);
+    // Two hands: pick whichever pairing moves LEAST from where each role was
+    // last seen, rather than sorting by screen position. Sorting by x meant
+    // that crossing your hands over the midline instantly swapped which
+    // parameter each one drove — an audible jump mid-gesture. It also meant
+    // MediaPipe reordering its own results (which it does, the array order is
+    // not stable frame to frame) could flip the roles with your hands still.
+    // Continuity matching makes a role stay with the hand that has it, so you
+    // can cross over and keep playing.
+    const [h0, h1] = hands;
+    let leftH, rightH;
+    if (leftLastMx != null && rightLastMx != null) {
+      const keep = Math.abs(h0.mx - leftLastMx) + Math.abs(h1.mx - rightLastMx);
+      const swap = Math.abs(h1.mx - leftLastMx) + Math.abs(h0.mx - rightLastMx);
+      [leftH, rightH] = keep <= swap ? [h0, h1] : [h1, h0];
+    } else {
+      [leftH, rightH] = h0.mx <= h1.mx ? [h0, h1] : [h1, h0];
     }
+    leftHandY = Math.min(1, Math.max(0, 1 - leftH.y));
+    rightHandY = Math.min(1, Math.max(0, 1 - rightH.y));
+    leftLastMx = leftH.mx; rightLastMx = rightH.mx;
   }
 
-  // ---------------- pinch smoothing ----------------
-  // Landmarks jitter by a few pixels even on a still hand, and a pinch point
-  // drives a warp directly, so raw jitter is audible as wobble. A One Euro
-  // filter smooths heavily when the hand is slow (holding a bend steady) and
-  // barely at all when it's fast (a deliberate pull), so it removes the
-  // jitter without adding lag you can feel. It only steps when MediaPipe
-  // delivers a new result — the render loop runs faster than detection, and
-  // re-filtering the same sample would read as the hand stopping dead.
-  // Each new pinch starts from the raw point, so a grab lands exactly where
-  // the fingers closed.
-  const SMOOTH_MIN_CUTOFF = 0.8;  // Hz — lower is steadier at rest
-  const SMOOTH_BETA = 0.01;       // how quickly smoothing backs off with speed (per px/s)
-  const SMOOTH_D_CUTOFF = 1.0;    // Hz — smoothing on the speed estimate itself
-  const smoothState = { left: null, right: null };
-  function resetSmoothing(role) { smoothState[role] = null; }
-  function smoothPinch(role, hd, raw, dt) {
-    let s = smoothState[role];
-    if (!s) {
-      smoothState[role] = { x: raw.x, y: raw.y, dx: 0, dy: 0, src: hd, age: 0 };
-      return { x: raw.x, y: raw.y };
-    }
-    s.age += dt;
-    if (hd === s.src) return { x: s.x, y: s.y };
-    const T = Math.max(1 / 240, s.age);
-    s.age = 0; s.src = hd;
-    const alpha = (fc) => 1 / (1 + 1 / (2 * Math.PI * fc * T));
-    const ad = alpha(SMOOTH_D_CUTOFF);
-    s.dx += ad * ((raw.x - s.x) / T - s.dx);
-    s.dy += ad * ((raw.y - s.y) / T - s.dy);
-    const a = alpha(SMOOTH_MIN_CUTOFF + SMOOTH_BETA * Math.hypot(s.dx, s.dy));
-    s.x += a * (raw.x - s.x);
-    s.y += a * (raw.y - s.y);
-    return { x: s.x, y: s.y };
-  }
-
-  // Two tiers of gesture, told apart by where the pinch starts: on a handle
-  // it warps the waveform locally; anywhere else it becomes a global drag,
-  // vertical for pitch and horizontal for spin. Both hands work
-  // independently and a node already held can't be stolen.
-  function updateControl(w, h, dt = 1 / 60) {
-    pinchPoints.left = null; pinchPoints.right = null;
-    if (!handTrackingEnabled) {
-      // clear the roles too, or last frame's hands keep standing in for real
-      // ones and the open-hand pose could look held forever
-      roleHands.left = null; roleHands.right = null;
-      resetSmoothing('left'); resetSmoothing('right');
-      releaseAllGrabs();
-      return;
-    }
-    assignHandRoles();
-    const cx = w / 2, cy = h / 2, r = scopeRadius(w, h);
-    let warped = false;
-    for (const role of ['left', 'right']) {
-      const st = roleState[role], hd = roleHands[role];
-      if (!hd) { st.pinched = false; releaseGrab(role); resetSmoothing(role); continue; }
-      st.pinched = st.pinched ? hd.pinchRatio < PINCH_OFF : hd.pinchRatio < PINCH_ON;
-      if (!st.pinched) { releaseGrab(role); resetSmoothing(role); continue; }
-      const p = smoothPinch(role, hd, handPointToCanvas(hd.pinchX, hd.pinchY, w, h), dt);
-      pinchPoints[role] = p;
-      const other = role === 'left' ? 'right' : 'left';
-      if (heldNode[role] == null && !globalDrag[role]) {
-        const k = nearestNode(p, cx, cy, r, heldNode[other]);
-        if (k != null) {
-          heldNode[role] = k;
-          dragFrom[role] = { px: p.x, py: p.y, ox: nodeWarp[k].x, oy: nodeWarp[k].y };
-        } else {
-          globalDrag[role] = true;
-          dragFrom[role] = { px: p.x, py: p.y, pitch: logNorm(pitchHz, 40, 500), spin: spinHz / 40 };
-        }
+  // Per-technique hand control. Every technique reads the same way: left
+  // hand height is the carrier/root, right hand height is the rate/spread.
+  // Binaural: left -> carrier, right -> beat.
+  // Isochronic: left -> carrier, right -> pulse rate.
+  // Triad: left -> root, right -> spread.
+  function updateHandControl() {
+    if (currentMode === 'binaural') {
+      if (leftHandY != null) setSliderLive(binCarrier, binCarrierOut, logMap(leftHandY, 40, 500), ' Hz');
+      if (rightHandY != null) setSliderLive(binBeat, binBeatOut, logMap(rightHandY, 1, 45), ' Hz');
+      if (leftHandY != null || rightHandY != null) applyFrequencies();
+    } else if (currentMode === 'isochronic') {
+      if (leftHandY != null) setSliderLive(isoCarrier, isoCarrierOut, logMap(leftHandY, 40, 500), ' Hz');
+      if (rightHandY != null) setSliderLive(isoPulse, isoPulseOut, logMap(rightHandY, 1, 45), ' Hz');
+      if (leftHandY != null || rightHandY != null) applyFrequencies();
+    } else if (currentMode === 'triad') {
+      if (leftHandY != null) setSliderLive(triadRoot, triadRootOut, logMap(leftHandY, 40, 500), ' Hz');
+      if (rightHandY != null) {
+        // linear, not log — semitones are already a perceptually-even unit
+        const spread = 0.5 + Math.min(1, Math.max(0, rightHandY)) * 18.5;
+        triadSpread.value = spread;
+        triadSpreadOut.textContent = spread.toFixed(1) + ' st';
       }
-      const g = dragFrom[role];
-      if (heldNode[role] != null) {
-        const o = nodeWarp[heldNode[role]];
-        o.x = Math.max(-WARP_LIMIT, Math.min(WARP_LIMIT, g.ox + (p.x - g.px) / r));
-        o.y = Math.max(-WARP_LIMIT, Math.min(WARP_LIMIT, g.oy - (p.y - g.py) / r));
-        warped = true;
-      } else {
-        setPitchHz(logMap(clamp01(g.pitch - (p.y - g.py) / h * 1.4), 40, 500));
-        setSpinHz(clamp01(g.spin + (p.x - g.px) / w * 1.4) * 40);
-      }
+      if (leftHandY != null || rightHandY != null) applyFrequencies();
     }
-    if (warped) markTablesDirty();
   }
 
-  // Advances the figure. Spin slides the right channel against the left;
-  // Pulse breathes the trace in and out, eased rather than snapped so the
-  // visual matches the filtered LFO rather than the raw square.
-  //
-  // The visual breathing is capped at VISUAL_PULSE_MAX_HZ. A bright red shape
-  // swelling and shrinking faster than ~3 times a second sits in the range
-  // most associated with photosensitive seizures, so above the cap the sound
-  // keeps pulsing at the full rate and only the picture slows down. While a
-  // node is held the trace eases back to full size, so it meets the handles,
-  // which never breathe.
-  const VISUAL_PULSE_MAX_HZ = 3;
-  const AMP_EASE_TAU = 0.075; // seconds; matches the old 0.2-per-frame ease at 60fps, on any frame rate
-  function advanceFigure(dt) {
-    if (!anyNodeHeld()) {
-      driftIdx = (driftIdx + spinHz * TABLE_N * dt) % TABLE_N;
+  function updateHandTargets() {
+    if (latestHands.length === 2) {
+      const dx = latestHands[0].x - latestHands[1].x;
+      const dy = latestHands[0].y - latestHands[1].y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      orbSpreadTarget = Math.min(1, dist / 0.55);
     }
-    let target = 1;
-    if (pulseHz > 0.05) {
-      pulsePhase = (pulsePhase + Math.min(pulseHz, VISUAL_PULSE_MAX_HZ) * dt) % 1;
-      if (!anyNodeHeld()) target = pulsePhase < 0.5 ? 1 : 1 - pulseDepth;
-    }
-    ampEase += (target - ampEase) * (1 - Math.exp(-dt / AMP_EASE_TAU));
+    // with <2 hands, orbSpreadTarget deliberately holds its last value, so the
+    // orb doesn't snap to a default size every time a hand leaves the frame
+    if (handTrackingEnabled) { assignHandRoles(); updateHandControl(); }
   }
 
   // ---------------- MediaPipe Hands ----------------
@@ -1267,21 +1053,9 @@
     handsModel.setOptions({ maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.6, minTrackingConfidence: 0.5 });
     handsModel.onResults((results) => {
       const lms = results.multiHandLandmarks || [];
-      latestHands = lms.map(lm => {
-        const thumb = lm[4], index = lm[8];
-        // palm size (wrist -> middle-finger MCP) normalizes the pinch, so the
-        // gesture reads identically near the lens and at arm's length
-        const palm = Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y) || 1e-6;
-        const gap = Math.hypot(thumb.x - index.x, thumb.y - index.y);
-        return {
-          open: handIsOpen(lm),                   // fingers extended — the reset pose
-          mx: 1 - lm[9].x,                        // mirrored palm x — used only to decide left/right role
-          my: lm[9].y,                            // palm y — keeps each hand's role while hands cross
-          pinchX: (thumb.x + index.x) / 2,        // raw video space; handPointToCanvas mirrors and crops
-          pinchY: (thumb.y + index.y) / 2,
-          pinchRatio: gap / palm,
-        };
-      });
+      latestHands = lms.map(lm => ({
+        x: lm[9].x, y: lm[9].y, mx: 1 - lm[9].x, // middle-finger MCP ~= palm center; mx is mirrored x (screen-left/right)
+      }));
     });
   }
   let handsRunning = false;
@@ -1293,133 +1067,113 @@
   }
 
   // ---------------- visualization ----------------
-  // Render resolution. All layout, gesture and drawing maths stays in CSS
-  // pixels (viewW x viewH); only the canvases' backing stores are bigger, by
-  // renderScale. The scale is chosen for a fixed pixel budget of about one
-  // 1080p frame, so every Frame records at roughly 1080x1920 / 1440x1440 /
-  // 1920x1080 and the drawing cost is the same whichever is selected. Low
-  // Power drops back to 1:1.
-  // Two things don't follow the canvas transform and are scaled by hand:
-  // shadowBlur and ctx.filter blur radii.
-  const RENDER_PIXELS = 1920 * 1080;
-  const MAX_RENDER_SCALE = 5;
-  // The camera lens layer gets its own, lower scale. Re-filtering a ~1080p
-  // video frame every frame was by far the most expensive thing on the page,
-  // and stylised front-camera footage gains little from it — the thin trace
-  // is what needs the pixels. Recording scales the lens layer up underneath
-  // the full-resolution overlay.
-  const LENS_MAX_SCALE = 1;
-  let renderScale = 1, lensScale = 1, viewW = 0, viewH = 0;
   function resizeCanvas() {
     const w = stage.clientWidth, h = stage.clientHeight;
-    viewW = w; viewH = h;
-    renderScale = (!w || !h || lowPowerMode) ? 1
-      : Math.max(1, Math.min(MAX_RENDER_SCALE, Math.sqrt(RENDER_PIXELS / (w * h))));
-    const dw = Math.round(w * renderScale), dh = Math.round(h * renderScale);
-    viz.width = dw; viz.height = dh;
-    lensScale = Math.min(renderScale, LENS_MAX_SCALE);
-    fx.width = Math.round(w * lensScale); fx.height = Math.round(h * lensScale);
+    viz.width = w; viz.height = h;
+    fx.width = w; fx.height = h;
   }
   window.addEventListener('resize', resizeCanvas);
 
-  // ---------------- the scope trace ----------------
-  // Drawn from the same two wavetables that generate the sound, rather than
-  // read back out of an analyser. That is deliberate: an analyser buffer has
-  // no known phase origin, so handles computed from the tables could sit off
-  // the curve read from the output. Same maths, same figure, guaranteed
-  // registration between what you grab and what you see.
-  const DRAW_STEPS = 640;
-  const TRAIL_FADE = 0.14; // per-frame erase — higher is a shorter tail
-  let trailCanvas = null, tctx = null;
+  // ---------------- overlay effects (ported from the original instrument) ----------------
+  // Traces (but doesn't stroke) the Lissajous path — waveform plotted
+  // against a phase-shifted copy of itself — at a given center and scale.
+  // Used by Orbital to draw the actual waveform shape, not a plain circle.
+  // buf is float samples, already -1..1. This used to read 8-bit bytes and
+  // divide by 128, which quantized the curve to 256 vertical levels — on a
+  // 300px radius that is visible terracing wherever the trace runs flat,
+  // and the glow makes those steps more obvious, not less.
+  function traceLissajous(ctx, cx, cy, scale, buf, delay) {
+    const n = buf.length - delay;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const x = cx + buf[i] * scale;
+      const y = cy + buf[i + delay] * scale;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+  }
+
+  // The orb: waveform plotted against a phase-shifted copy of itself — the
+  // classic single-channel Lissajous trick — pinned to the exact center of
+  // the frame. It no longer tracks the hands, because a figure that drifts
+  // with your hands can't be framed for a shot; only its size answers to
+  // them. ORB_MIN/ORB_MAX are fractions of the short side, so the orb reads
+  // the same whether the frame is 9:16, 1:1, or 16:9, and the ceiling keeps
+  // it inside the bracket corners at full spread.
+  const ORB_MIN = 0.10, ORB_MAX = 0.40;
+
+  // How open the figure is depends on the PHASE between the trace and its
+  // delayed copy — 0 deg is a flat diagonal line, 90 deg is a full circle.
+  // The old code delayed by a fixed 512 samples, which is a different phase
+  // at every pitch: sweeping the carrier collapsed the orb to a line and
+  // reopened it about ten times, and at the top of the range (where the log
+  // map moves >1200 Hz per unit of hand travel) a small twitch flipped the
+  // shape completely. Deriving the delay from a phase that ramps across the
+  // carrier range instead means the orb opens smoothly as the left hand
+  // rises, bottoms out at a readable lens rather than a degenerate line,
+  // and behaves the same at 44.1k and 48k.
+  const ORB_PHASE_LO = 30, ORB_PHASE_HI = 90; // degrees, at 40Hz and 500Hz
+  const CARRIER_LO = 40, CARRIER_HI = 500;
+  function currentCarrierHz() {
+    if (currentMode === 'isochronic') return +isoCarrier.value;
+    if (currentMode === 'triad') return +triadRoot.value;
+    return +binCarrier.value;
+  }
+  function orbDelaySamples() {
+    const f = Math.min(CARRIER_HI, Math.max(CARRIER_LO, currentCarrierHz()));
+    const norm = Math.log(f / CARRIER_LO) / Math.log(CARRIER_HI / CARRIER_LO);
+    const deg = ORB_PHASE_LO + (ORB_PHASE_HI - ORB_PHASE_LO) * norm;
+    const d = Math.round(audio.sampleRate * (deg / 360) / f);
+    return Math.max(2, Math.min(analyser.fftSize - 256, d));
+  }
+
+  // Phosphor persistence, ported from the scope build: rather than redrawing
+  // a stack of past frames (which is what killed the old Tunnel overlay), an
+  // offscreen canvas is erased a little each frame and drawn onto once, then
+  // composited. Cost is one composite, flat no matter how long the tail
+  // looks. Off under Low Power, and off entirely at Persistence 0.
+  let trailCanvas = null, tctx = null, trailWasActive = false;
+  let trailPersist = 0.45;
   function ensureTrail(w, h) {
     if (!trailCanvas) { trailCanvas = document.createElement('canvas'); tctx = trailCanvas.getContext('2d'); }
     if (trailCanvas.width !== w || trailCanvas.height !== h) { trailCanvas.width = w; trailCanvas.height = h; }
   }
 
-  function drawScope(w, h, color) {
-    const cx = w / 2, cy = h / 2, r = scopeRadius(w, h), rt = traceRadius(w, h);
-    const S = renderScale;
-    // Phosphor persistence: instead of redrawing a stack of past frames
-    // (which is what killed the old Tunnel overlay), the trail canvas is
-    // erased a little each frame and drawn onto once. Cost is one composite,
-    // flat regardless of how long the tail looks.
-    const trail = !lowPowerMode;
+  function drawOrbital(w, h, color) {
+    if (!analyser) return;
+    const buf = new Float32Array(analyser.fftSize);
+    analyser.getFloatTimeDomainData(buf);
+    const delay = orbDelaySamples();
+    const scale = Math.min(w, h) * (ORB_MIN + (ORB_MAX - ORB_MIN) * orbSpread);
+
+    const trail = trailPersist > 0.01 && !lowPowerMode;
     let ctx = vctx;
     if (trail) {
-      ensureTrail(viz.width, viz.height);
+      ensureTrail(w, h);
       ctx = tctx;
-      tctx.setTransform(1, 0, 0, 1, 0, 0);
+      // coming back from Low Power or from Persistence 0, the buffer still
+      // holds a frozen orb from minutes ago — don't composite that
+      if (!trailWasActive) tctx.clearRect(0, 0, w, h);
       tctx.globalCompositeOperation = 'destination-out';
-      tctx.fillStyle = 'rgba(0,0,0,' + TRAIL_FADE + ')';
-      tctx.fillRect(0, 0, trailCanvas.width, trailCanvas.height);
+      // persistence 0 -> fast erase (0.45), 1 -> slow (0.03); the midpoint
+      // lands near the scope build's fixed 0.14
+      tctx.fillStyle = 'rgba(0,0,0,' + (0.45 * Math.pow(0.0667, trailPersist)).toFixed(4) + ')';
+      tctx.fillRect(0, 0, w, h);
       tctx.globalCompositeOperation = 'source-over';
-      tctx.setTransform(S, 0, 0, S, 0, 0);
     }
+    trailWasActive = trail;
+
     ctx.save();
-    ctx.globalAlpha = 0.9;
+    ctx.globalAlpha = 0.6;
     ctx.strokeStyle = color;
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 2.5;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.shadowColor = color;
-    ctx.shadowBlur = lowPowerMode ? 0 : 10 * S;
-    ctx.beginPath();
-    for (let i = 0; i <= DRAW_STEPS; i++) {
-      const p = figurePoint(i * TABLE_N / DRAW_STEPS, cx, cy, rt);
-      i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y);
-    }
+    setShadow(ctx, 8);
+    traceLissajous(ctx, w / 2, h / 2, scale, buf, delay);
     ctx.stroke();
     ctx.restore();
-    if (trail) vctx.drawImage(trailCanvas, 0, 0, w, h);
-    drawHandles(cx, cy, r, color);
-    drawResetRing(cx, cy, w, h, color);
-  }
-
-  // A ring closing around the figure while the open-hand pose is held, so the
-  // gesture is visible on camera and abandonable before it fires. One stroke,
-  // and only while the pose is actually being held.
-  function drawResetRing(cx, cy, w, h, color) {
-    if (resetHold <= 0) return;
-    const t = Math.min(1, resetHold / RESET_HOLD_S);
-    vctx.save();
-    vctx.globalAlpha = 0.55 + 0.35 * t;
-    vctx.strokeStyle = color;
-    vctx.lineWidth = 3;
-    vctx.lineCap = 'round';
-    vctx.shadowColor = color;
-    vctx.shadowBlur = lowPowerMode ? 0 : 8 * renderScale;
-    vctx.beginPath();
-    vctx.arc(cx, cy, Math.min(w, h) * 0.44, -Math.PI / 2, -Math.PI / 2 + t * Math.PI * 2);
-    vctx.stroke();
-    vctx.restore();
-  }
-
-  // Handles and pinch dots go straight onto the overlay canvas, never into
-  // the trail — a smeared handle would be a worse grab target than a crisp
-  // one. At most nodeCount + 2 small fills a frame.
-  function drawHandles(cx, cy, r, color) {
-    vctx.save();
-    vctx.fillStyle = color;
-    vctx.shadowColor = color;
-    vctx.shadowBlur = lowPowerMode ? 0 : 6 * renderScale;
-    for (let k = 0; k < nodeCount; k++) {
-      const p = nodeScreenPos(k, cx, cy, r);
-      const held = heldNode.left === k || heldNode.right === k;
-      const warped = nodeWarp[k].x !== 0 || nodeWarp[k].y !== 0;
-      vctx.globalAlpha = held ? 0.95 : (warped ? 0.7 : 0.42);
-      vctx.beginPath();
-      vctx.arc(p.x, p.y, held ? 7.5 : 4.5, 0, Math.PI * 2);
-      vctx.fill();
-    }
-    for (const role of ['left', 'right']) {
-      const p = pinchPoints[role];
-      if (!p) continue;
-      vctx.globalAlpha = (heldNode[role] != null || globalDrag[role]) ? 0.9 : 0.45;
-      vctx.beginPath();
-      vctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
-      vctx.fill();
-    }
-    vctx.restore();
+    if (trail) vctx.drawImage(trailCanvas, 0, 0);
   }
 
   // As saturation drops, lightness rises toward white — so dragging
@@ -1433,52 +1187,133 @@
     const light = baseLight + (1 - sat / 100) * (98 - baseLight);
     return hueToHex(+overlayHueSlider.value, sat, light);
   }
-  function overlayColor() { return overlayBaseColor(); }
+  function overlayColor() {
+    const base = overlayBaseColor();
+    if (matchCloseness <= 0) return base;
+    return lerpColorHex(base, MATCH_BLUE, matchCloseness);
+  }
 
-  // ---------------- Guidance HUD ----------------
-  // Preset-discovery matching is gone with the old technique presets: shapes
-  // are wavetables, and "how close are two wavetables" has no honest answer
-  // worth putting on screen. The HUD just reports the live state.
-  let guidanceLastTick = 0;
+  // ---------------- Guidance HUD + preset discovery ----------------
+  // Only checked while Guidance is on. Triad matches on its own pair of
+  // axes (root + spread) via nearestTriadPresetCloseness.
+  // The check itself is cheap (a handful of presets, a few
+  // multiplications) and throttled to ~10/sec; the fade just eases the
+  // result over time, so it reads as smooth without recomputing every frame.
+  const HUD_TECH_LABELS = { binaural: 'Binaural Beats', isochronic: 'Isochronic Tones', triad: 'Triad Drone' };
+  const MATCH_BLUE = '#9fd0ff';
+  const MATCH_RADIUS = 0.08; // normalized joint distance at which closeness hits 0
+  const MATCH_ON = 0.92, MATCH_OFF = 0.78; // hysteresis so the label doesn't flicker right at the edge
+  const CARRIER_SPAN = 500 - 40, BEAT_SPAN = 45 - 1, TRIAD_SPREAD_SPAN = 19 - 0.5;
+  let guidanceLastTick = 0, matchCloseness = 0, matchedPreset = null;
+
   function hexToRgb(hex) {
-    const h = hex.replace('#', '');
-    return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) };
+    const n = parseInt(hex.slice(1), 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+  function lerpColorHex(hexA, hexB, t) {
+    const a = hexToRgb(hexA), b = hexToRgb(hexB);
+    const r = Math.round(a.r + (b.r - a.r) * t);
+    const g = Math.round(a.g + (b.g - a.g) * t);
+    const bl = Math.round(a.b + (b.b - a.b) * t);
+    return `rgb(${r},${g},${bl})`;
+  }
+  function nearestPresetCloseness(mode, carrier, param2) {
+    let best = null, bestDist = Infinity;
+    for (const p of PRESETS) {
+      if (p.technique !== mode) continue;
+      const p2 = mode === 'binaural' ? p.beat : p.pulse;
+      const dC = (carrier - p.carrier) / CARRIER_SPAN;
+      const dP = (param2 - p2) / BEAT_SPAN;
+      const dist = Math.sqrt(dC * dC + dP * dP);
+      if (dist < bestDist) { bestDist = dist; best = p; }
+    }
+    return { preset: best, closeness: Math.max(0, 1 - bestDist / MATCH_RADIUS) };
+  }
+  function nearestTriadPresetCloseness(root, spread) {
+    let best = null, bestDist = Infinity;
+    for (const p of PRESETS) {
+      if (p.technique !== 'triad') continue;
+      const dR = (root - p.root) / CARRIER_SPAN;
+      const dS = (spread - p.spread) / TRIAD_SPREAD_SPAN;
+      const dist = Math.sqrt(dR * dR + dS * dS);
+      if (dist < bestDist) { bestDist = dist; best = p; }
+    }
+    return { preset: best, closeness: Math.max(0, 1 - bestDist / MATCH_RADIUS) };
+  }
+  function updateMatchLabel(preset) {
+    if (preset) {
+      matchLabel.textContent = preset.band ? (preset.label + ' : ' + preset.band.toUpperCase()) : preset.label;
+      matchLabel.classList.add('show');
+    } else {
+      matchLabel.classList.remove('show');
+    }
+  }
+  function updateGuidanceHud() {
+    let html = `<div>Technique: ${HUD_TECH_LABELS[currentMode]}</div>`;
+    if (currentMode === 'binaural') {
+      html += `<div class="hud-dim">Carrier: ${Math.round(+binCarrier.value)} Hz</div><div class="hud-dim">Beat: ${Math.round(+binBeat.value)} Hz</div>`;
+    } else if (currentMode === 'isochronic') {
+      html += `<div class="hud-dim">Carrier: ${Math.round(+isoCarrier.value)} Hz</div><div class="hud-dim">Pulse Rate: ${Math.round(+isoPulse.value)} Hz</div>`;
+    } else if (currentMode === 'triad') {
+      html += `<div class="hud-dim">Root: ${Math.round(+triadRoot.value)} Hz</div><div class="hud-dim">Spread: ${(+triadSpread.value).toFixed(1)} st</div>`;
+    }
+    guidanceHud.innerHTML = html;
   }
   function guidanceTick(now) {
-    if (!guidanceOn) { guidanceHud.classList.remove('show'); return; }
+    if (!guidanceOn) {
+      guidanceHud.classList.remove('show');
+      if (matchCloseness !== 0 || matchedPreset) { matchCloseness = 0; matchedPreset = null; updateMatchLabel(null); }
+      return;
+    }
     guidanceHud.classList.add('show');
-    if (now - guidanceLastTick < 100) return; // ~10 updates/sec is imperceptibly different and far cheaper
+    if (now - guidanceLastTick < 100) return; // ~10 checks/sec — imperceptibly different from every frame, far cheaper
     guidanceLastTick = now;
-    const warps = nodeWarp.filter(o => o.x !== 0 || o.y !== 0).length;
-    guidanceHud.innerHTML = '<div>' + activeShape.label + '</div>'
-      + '<div class="hud-dim">Pitch: ' + Math.round(pitchHz) + ' Hz</div>'
-      + '<div class="hud-dim">Spin: ' + spinHz.toFixed(1) + ' Hz</div>'
-      + (pulseHz > 0.05 ? '<div class="hud-dim">Pulse: ' + pulseHz.toFixed(1) + ' Hz</div>' : '')
-      + (warps ? '<div class="hud-dim">Warped nodes: ' + warps + '</div>' : '');
+    updateGuidanceHud();
+
+    let preset = null, closeness = 0;
+    if (currentMode === 'binaural' || currentMode === 'isochronic') {
+      const carrier = currentMode === 'binaural' ? +binCarrier.value : +isoCarrier.value;
+      const param2 = currentMode === 'binaural' ? +binBeat.value : +isoPulse.value;
+      ({ preset, closeness } = nearestPresetCloseness(currentMode, carrier, param2));
+    } else if (currentMode === 'triad') {
+      ({ preset, closeness } = nearestTriadPresetCloseness(+triadRoot.value, +triadSpread.value));
+    }
+
+    if (preset) {
+      matchCloseness += (closeness - matchCloseness) * 0.35;
+      if (matchCloseness < 0.02) matchCloseness = 0;
+      const shouldShow = matchedPreset ? matchCloseness >= MATCH_OFF : matchCloseness >= MATCH_ON;
+      const next = shouldShow ? preset : null;
+      if (next !== matchedPreset) { matchedPreset = next; updateMatchLabel(next); }
+    } else {
+      matchCloseness += (0 - matchCloseness) * 0.35;
+      if (matchedPreset) { matchedPreset = null; updateMatchLabel(null); }
+    }
   }
 
-  let freqData = null;
   function drawViz(now) {
-    const w = viewW, h = viewH;
-    vctx.setTransform(1, 0, 0, 1, 0, 0);
-    vctx.clearRect(0, 0, viz.width, viz.height);
-    if (!w || !h || !audio) return;
-    vctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
+    const w = viz.width, h = viz.height;
+    if (!w || !h) return;
+    vctx.clearRect(0, 0, w, h);
+    if (!audio) return;
 
     guidanceTick(now);
-    drawScope(w, h, overlayColor());
+
+    drawOrbital(w, h, overlayColor());
 
     // spectrum strip flush along the bottom edge — follows the same tint
-    // hue as the trace, so there's one color knob, not two
+    // hue as the orb, so there's one color knob, not two
     if (showSpectrum) {
       const barRgb = hexToRgb(overlayBaseColor());
       const barRGB = `${barRgb.r},${barRgb.g},${barRgb.b}`;
-      if (!freqData) freqData = new Uint8Array(analyser.frequencyBinCount); // reused, not reallocated per frame
+      const freqData = new Uint8Array(analyser.frequencyBinCount);
       analyser.getByteFrequencyData(freqData);
       const barCount = 40, barW = w / barCount, baseY = h;
       const centerIdx = (barCount - 1) / 2, maxDist = centerIdx;
       for (let i = 0; i < barCount; i++) {
-        // low frequencies at both outer edges, highs meeting in the middle
+        // distance from center, 0 at the middle -> 1 at either edge, then
+        // flipped so low frequencies land at the edges and high frequencies
+        // meet in the middle, mirrored left/right
         const t = 1 - Math.abs(i - centerIdx) / maxDist;
         const idx = Math.floor(t * freqData.length * 0.5);
         const v = freqData[idx] / 255;
@@ -1532,23 +1367,10 @@
   }
 
   // ---------------- video lens pipeline (Canvas 2D, ported from the original) ----------------
-  const bloomBuf = document.createElement('canvas');
-  const bloomCtx = bloomBuf.getContext('2d');
-  // full-resolution snapshot of fx, for the passes that re-filter it
-  function syncPostBuf() {
-    if (postBuf.width !== fx.width || postBuf.height !== fx.height) { postBuf.width = fx.width; postBuf.height = fx.height; }
-    postCtx.clearRect(0, 0, postBuf.width, postBuf.height);
-    postCtx.drawImage(fx, 0, 0);
-  }
   function renderLens() {
     if (currentLens === 'none' || video.readyState < 2) return;
-    const w = viewW, h = viewH;
-    if (!w || !h) return;
-    const lw = Math.round(w * lensScale), lh = Math.round(h * lensScale);
-    if (fx.width !== lw || fx.height !== lh) { fx.width = lw; fx.height = lh; }
-    // draw in CSS pixels like the overlay; postBuf copies are fx-sized and
-    // are drawn back with an explicit w x h so the transform maps them 1:1
-    fctx.setTransform(lensScale, 0, 0, lensScale, 0, 0);
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (fx.width !== w || fx.height !== h) { fx.width = w; fx.height = h; }
 
     if (currentLens === 'filmnoir') {
       // Noir: plain, understated — grayscale, medium contrast, no bloom/tint.
@@ -1561,14 +1383,10 @@
       fctx.filter = 'grayscale(1) contrast(1.6) brightness(1.05)';
       drawVideoCover(fctx, video, w, h);
       fctx.filter = 'none';
-      // The bloom is rendered at 1:1 CSS resolution and scaled up: it's a
-      // blur, so it loses nothing, and a full-res blur would cost ~6x more.
-      if (bloomBuf.width !== w || bloomBuf.height !== h) { bloomBuf.width = w; bloomBuf.height = h; }
-      bloomCtx.filter = 'grayscale(1) contrast(2.4) brightness(1.35) blur(6px)';
-      drawVideoCover(bloomCtx, video, w, h);
-      bloomCtx.filter = 'none';
+      fctx.filter = 'grayscale(1) contrast(2.4) brightness(1.35) blur(6px)';
       fctx.globalCompositeOperation = 'screen'; fctx.globalAlpha = 0.6;
-      fctx.drawImage(bloomBuf, 0, 0, w, h);
+      drawVideoCover(fctx, video, w, h);
+      fctx.filter = 'none';
       fctx.globalCompositeOperation = 'source-over'; fctx.globalAlpha = 1;
     } else if (currentLens === 'redblack') {
       // Crimson: grayscale + adjustable-hue duotone (multiply) + a second contrast pass.
@@ -1580,9 +1398,11 @@
       fctx.fillStyle = hueToHex(+crimsonHueSlider.value);
       fctx.fillRect(0, 0, w, h);
       fctx.globalCompositeOperation = 'source-over';
-      syncPostBuf();
+      if (postBuf.width !== w || postBuf.height !== h) { postBuf.width = w; postBuf.height = h; }
+      postCtx.clearRect(0, 0, w, h);
+      postCtx.drawImage(fx, 0, 0);
       fctx.filter = 'contrast(1.35) saturate(1.2)';
-      fctx.drawImage(postBuf, 0, 0, w, h);
+      fctx.drawImage(postBuf, 0, 0);
       fctx.filter = 'none';
     } else if (currentLens === 'duotone') {
       // Duotone: grayscale base, multiply by the highlight color (mainly
@@ -1604,25 +1424,21 @@
 
     // brightness/contrast sliders, applied on top of whichever lens just rendered
     if (+brightnessSlider.value !== 100 || +contrastSlider.value !== 100) {
-      syncPostBuf();
+      if (postBuf.width !== w || postBuf.height !== h) { postBuf.width = w; postBuf.height = h; }
+      postCtx.clearRect(0, 0, w, h);
+      postCtx.drawImage(fx, 0, 0);
       fctx.clearRect(0, 0, w, h);
       fctx.filter = camFilterStr;
-      fctx.drawImage(postBuf, 0, 0, w, h);
+      fctx.drawImage(postBuf, 0, 0);
       fctx.filter = 'none';
     }
   }
 
-  let lastFrameAt = 0;
   function mainLoop(now) {
-    const dt = lastFrameAt ? Math.min(0.1, (now - lastFrameAt) / 1000) : 0;
-    lastFrameAt = now;
-    // catches fullscreen and Frame changes as well as window resizes
-    if (stage.clientWidth !== viewW || stage.clientHeight !== viewH) resizeCanvas();
-    const w = viewW, h = viewH; // CSS pixels: all gesture maths lives here
-    advanceFigure(dt);
-    updateControl(w, h, dt);
-    updateResetGesture(dt); // after updateControl, which is what fills in the hand roles
-    serviceTables(now);
+    updateHandTargets();
+    // same easing the stereo width used to get — hand tracking is jittery
+    // enough frame to frame that an un-smoothed radius visibly shivers
+    orbSpread += (orbSpreadTarget - orbSpread) * 0.15;
     renderLens();
     drawViz(now);
     if (isVideoRecording) compositeRecordFrame();
@@ -1640,7 +1456,7 @@
         await startCamera();
         cameraOk = true;
       } catch (e) {
-        flash('CAMERA UNAVAILABLE — PINCH CONTROL OFF', 3500);
+        flash('CAMERA UNAVAILABLE — HAND CONTROL OFF', 3500);
       }
       if (cameraOk) {
         try {
@@ -1648,7 +1464,7 @@
           handsRunning = true;
           handsDetectLoop();
         } catch (e) {
-          flash('HAND TRACKING UNAVAILABLE — PINCH CONTROL OFF', 3500);
+          flash('HAND TRACKING UNAVAILABLE — HAND CONTROL OFF', 3500);
           handTrackingEnabled = false;
         }
       }
@@ -1739,16 +1555,15 @@
 
   async function startVideoRecording() {
     if (!engineStarted) await startEngine();
-    // the recording is the full-resolution canvas, not the CSS size
-    recordCanvas.width = viz.width; recordCanvas.height = viz.height;
+    const w = stage.clientWidth, h = stage.clientHeight;
+    recordCanvas.width = w; recordCanvas.height = h;
     audioDestNode = audio.createMediaStreamDestination();
     compressor.connect(audioDestNode);
     const canvasStream = recordCanvas.captureStream(30);
     const combined = new MediaStream([...canvasStream.getVideoTracks(), ...audioDestNode.stream.getAudioTracks()]);
     recordMimeType = pickRecordMimeType();
     recordedChunks = [];
-    // browsers default to a low bitrate that smears a thin bright trace at 1080p
-    mediaRecorder = new MediaRecorder(combined, { mimeType: recordMimeType, videoBitsPerSecond: 10_000_000 });
+    mediaRecorder = new MediaRecorder(combined, { mimeType: recordMimeType });
     mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size) recordedChunks.push(e.data); };
     mediaRecorder.onstop = () => {
       const blob = new Blob(recordedChunks, { type: recordMimeType.split(';')[0] });
@@ -1783,43 +1598,40 @@
   function saveAllMyPresets(p) { localStorage.setItem(STORAGE_KEY, JSON.stringify(p)); }
   function captureSettings() {
     return {
-      shape: activeShape.id,
-      pitch: pitchHz, spin: spinHz, pulse: pulseHz, pulseDepth: pulseDepthSlider.value,
-      nodeCount: nodeCount,
-      // the warps are the sculpted part — a saved patch is meaningless without them
-      warps: nodeWarp.map(o => [+o.x.toFixed(4), +o.y.toFixed(4)]),
+      mode: modeSel.value, voice: voiceSel.value, harmonics: harmonicsSlider.value,
+      binauralStereo: binauralStereoSel.value,
+      binCarrier: binCarrier.value, binBeat: binBeat.value,
+      isoCarrier: isoCarrier.value, isoPulse: isoPulse.value,
+      triadRoot: triadRoot.value, triadSpread: triadSpread.value,
       lens: filterSel.value,
       crimsonHue: crimsonHueSlider.value, duoShadowHue: duoShadowHueSlider.value,
       duoHighlightHue: duoHighlightHueSlider.value, overlayHue: overlayHueSlider.value, overlaySat: overlaySatSlider.value,
+      trail: trailSlider.value,
       masterVol: masterVol.value,
       aspect: aspectSel.value,
     };
   }
   function applySettings(s) {
-    const shape = SHAPES.find(x => x.id === s.shape) || SHAPES[0];
-    applyShape(shape, false);
-    nodeCountSel.value = String(s.nodeCount || 8);
-    setNodeCount(+nodeCountSel.value);
-    if (Array.isArray(s.warps)) {
-      for (let k = 0; k < nodeWarp.length && k < s.warps.length; k++) {
-        nodeWarp[k].x = s.warps[k][0] || 0;
-        nodeWarp[k].y = s.warps[k][1] || 0;
-      }
-      markTablesDirty();
-    }
-    snapshotDefaultWarps(); // a saved patch's own warps are what it resets to
-    setPitchHz(s.pitch != null ? s.pitch : shape.pitch);
-    setSpinHz(s.spin != null ? s.spin : shape.spin);
-    pulseSlider.value = s.pulse != null ? s.pulse : shape.pulse;
-    pulseSlider.dispatchEvent(new Event('input'));
-    pulseDepthSlider.value = s.pulseDepth || 80;
-    pulseDepthSlider.dispatchEvent(new Event('input'));
+    // presets saved before the strip-down may name noise/solfeggio
+    const KEPT_MODES = ['binaural', 'isochronic', 'triad'];
+    modeSel.value = KEPT_MODES.includes(s.mode) ? s.mode : 'binaural';
+    modeSel.dispatchEvent(new Event('change'));
+    voiceSel.value = s.voice; voiceSel.dispatchEvent(new Event('change'));
+    harmonicsSlider.value = s.harmonics || 0; harmonicsSlider.dispatchEvent(new Event('input'));
+    binauralStereoSel.value = s.binauralStereo || 'binaural'; binauralStereoSel.dispatchEvent(new Event('change'));
+    binCarrier.value = s.binCarrier; binCarrier.dispatchEvent(new Event('input'));
+    binBeat.value = s.binBeat; binBeat.dispatchEvent(new Event('input'));
+    isoCarrier.value = s.isoCarrier; isoCarrier.dispatchEvent(new Event('input'));
+    isoPulse.value = s.isoPulse; isoPulse.dispatchEvent(new Event('input'));
+    triadRoot.value = s.triadRoot || 180; triadRoot.dispatchEvent(new Event('input'));
+    triadSpread.value = s.triadSpread || 4; triadSpread.dispatchEvent(new Event('input'));
     filterSel.value = s.lens; filterSel.dispatchEvent(new Event('change'));
     crimsonHueSlider.value = s.crimsonHue || 0; crimsonHueSlider.dispatchEvent(new Event('input'));
     duoShadowHueSlider.value = s.duoShadowHue || 210; duoShadowHueSlider.dispatchEvent(new Event('input'));
     duoHighlightHueSlider.value = s.duoHighlightHue || 0; duoHighlightHueSlider.dispatchEvent(new Event('input'));
     overlayHueSlider.value = s.overlayHue || 0; overlayHueSlider.dispatchEvent(new Event('input'));
     overlaySatSlider.value = s.overlaySat != null ? s.overlaySat : 100; overlaySatSlider.dispatchEvent(new Event('input'));
+    trailSlider.value = s.trail != null ? s.trail : 45; trailSlider.dispatchEvent(new Event('input'));
     masterVol.value = s.masterVol; masterVol.dispatchEvent(new Event('input'));
     aspectSel.value = s.aspect; aspectSel.dispatchEvent(new Event('change'));
   }
@@ -1889,10 +1701,8 @@
   });
 
   // ---------------- initial UI sync ----------------
-  renderPresetSections();
-  setNodeCount(+nodeCountSel.value);
-  applyShape(SHAPES[0], false);
-  pulseDepthSlider.dispatchEvent(new Event('input'));
+  document.querySelectorAll('.mode-controls').forEach(el => { el.hidden = el.dataset.mode !== modeSel.value; });
+  updateFreqReadout();
   resizeCanvas();
   syncCamVisibility();
 })();
