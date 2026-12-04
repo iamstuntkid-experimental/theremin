@@ -216,6 +216,17 @@
   .tab-panel { padding: 14px 2px 4px; }
   .tab-panel[hidden] { display: none; }
 
+  .drum-name {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--cream-dim);
+    letter-spacing: .04em;
+    margin: -6px 0 12px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .toggle:disabled { opacity: .4; cursor: default; }
+  .control input[type=range]:disabled { opacity: .4; cursor: default; }
+
   .preset-divider {
     height: 1px; background: var(--panel-edge);
     margin: 4px 0 16px;
@@ -349,7 +360,7 @@
     <button id="fullscreenBtn" class="fs-btn" title="Fullscreen" aria-label="Toggle fullscreen">⛶</button>
     <div class="veil" id="veil">
       <div class="veil-title">Frequency Lab</div>
-      <p>Raise and lower each hand to play the <b>orb</b> — left hand and right hand each drive one control of whichever <b>technique</b> you pick. Move your hands <b>apart or together</b> to grow and shrink it. <b>Headphones recommended</b> for Binaural Beats.</p>
+      <p>Raise and lower each hand to play the <b>orb</b> — left hand and right hand each drive one control of whichever <b>technique</b> you pick. Move your hands <b>apart or together</b> to grow and shrink it. Load a <b>drum loop</b> from the Presets tab and it plays underneath, shaping the orb as it goes. <b>Headphones recommended</b> for Binaural Beats.</p>
       <button class="power" id="beginBtn">⏻ &nbsp;Open Channel</button>
     </div>
   </div>
@@ -428,6 +439,26 @@
       <input type="range" id="harmonicsSlider" min="0" max="100" value="0" aria-label="Harmonics mix">
       <output id="harmonicsOut">0%</output>
     </label>
+
+    <div class="toggle-row">
+      <button class="toggle" id="drumLoadBtn">⤒ Load Loop</button>
+      <button class="toggle" id="drumMuteBtn" aria-pressed="false" disabled>Mute</button>
+      <button class="toggle" id="drumSeamBtn" aria-pressed="false" disabled>Seam Fade</button>
+    </div>
+    <div class="drum-name" id="drumName">no loop loaded</div>
+    <label class="control full-row">Tone Level
+      <input type="range" id="toneLevel" min="0" max="100" value="100" aria-label="Tone level">
+      <output id="toneLevelOut">100%</output>
+    </label>
+    <label class="control full-row">Drum Level
+      <input type="range" id="drumLevel" min="0" max="100" value="60" aria-label="Drum loop level" disabled>
+      <output id="drumLevelOut">60%</output>
+    </label>
+    <label class="control full-row">Kick Duck
+      <input type="range" id="duckDepth" min="0" max="100" value="50" aria-label="Sidechain duck depth">
+      <output id="duckDepthOut">50%</output>
+    </label>
+    <input type="file" id="drumFile" accept="audio/*" hidden>
 
     <div class="preset-divider"></div>
     <div id="presetSections"></div>
@@ -581,6 +612,15 @@
   const myPresetNameConfirmBtn = document.getElementById('myPresetNameConfirmBtn');
   const myPresetNameCancelBtn = document.getElementById('myPresetNameCancelBtn');
 
+  const drumLoadBtn = document.getElementById('drumLoadBtn');
+  const drumMuteBtn = document.getElementById('drumMuteBtn');
+  const drumSeamBtn = document.getElementById('drumSeamBtn');
+  const drumName = document.getElementById('drumName');
+  const drumLevel = document.getElementById('drumLevel'), drumLevelOut = document.getElementById('drumLevelOut');
+  const toneLevel = document.getElementById('toneLevel'), toneLevelOut = document.getElementById('toneLevelOut');
+  const duckDepth = document.getElementById('duckDepth'), duckDepthOut = document.getElementById('duckDepthOut');
+  const drumFile = document.getElementById('drumFile');
+
   const playBtn = document.getElementById('playBtn');
   const masterVol = document.getElementById('masterVol'), masterVolOut = document.getElementById('masterVolOut');
   const recordBtn = document.getElementById('recordBtn');
@@ -703,6 +743,38 @@
   let triadOscRoot, triadOscLow, triadOscHigh, triadModeGain;
   let currentMode = 'binaural';
 
+  // ---------------- drum loop ----------------
+  // Everything here is local: the file is read in the page and decoded by
+  // the browser. Nothing is uploaded anywhere.
+  const DRUM_MAX_BYTES = 25 * 1024 * 1024;
+  const DRUM_MAX_SECONDS = 60;
+  const DRUM_SEAM_MS = 5; // taper at each end, for loops not cut on the beat
+  let drumGain = null;            // the one node that joins the main graph
+  let drumSource = null;          // recreated per start — buffer sources are one-shot
+  let drumBufferRaw = null;       // exactly what decodeAudioData returned
+  let drumBuffer = null;          // raw, or a seam-faded copy of it
+  let drumPending = null;         // picked before the engine existed
+  let drumFileName = '';
+  let drumMuted = false, drumSeamFade = false;
+  let drumsPlaying = false;
+
+  // ---------------- sidechain ----------------
+  // Level and duck are deliberately two nodes rather than one multiplied
+  // value: the slider owns one, the envelope owns the other, and neither
+  // can overwrite the other's intent.
+  let toneGain = null;     // the Tone Level fader
+  let toneDuck = null;     // the envelope's doing, 1 = unducked
+  let kickFilter = null, kickAnalyser = null, kickBuf = null;
+  // Per-frame smoothing coefficients, not seconds: at ~60fps 0.55 is a
+  // couple of frames to snap down, 0.10 about a quarter second to come back.
+  const KICK_ATTACK = 0.55, KICK_RELEASE = 0.10;
+  const KICK_PEAK_DECAY = 0.998; // ~0.89 per second — adapts over a few seconds
+  // How far each target moves at Kick Duck 100% on a full-scale hit.
+  const DUCK_TONE_MAX = 0.75;  // tone falls to a quarter
+  const DUCK_ORB_MAX = 0.35;   // orb shrinks to about two thirds
+  const DUCK_GLOW_MAX = 16;    // extra shadowBlur px — a flare, not a dip
+  let kickEnv = 0, kickPeak = 1e-4;
+
   function initAudio() {
     audio = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
     masterGain = audio.createGain(); masterGain.gain.value = 0; // starts silent — startEngine fades it in
@@ -720,15 +792,22 @@
     binPanR = audio.createStereoPanner(); binPanR.pan.value = 1;
     binGainL = audio.createGain(); binGainL.gain.value = 0;
     binGainR = audio.createGain(); binGainR.gain.value = 0;
-    binOscL.connect(binPanL).connect(binGainL).connect(masterGain);
-    binOscR.connect(binPanR).connect(binGainR).connect(masterGain);
+    // Everything tonal collects here, so one fader covers the lot and the
+    // sidechain has a single place to duck. Created before the techniques
+    // because they all connect into it.
+    toneGain = audio.createGain(); toneGain.gain.value = +toneLevel.value / 100;
+    toneDuck = audio.createGain(); toneDuck.gain.value = 1;
+    toneGain.connect(toneDuck).connect(masterGain);
+
+    binOscL.connect(binPanL).connect(binGainL).connect(toneGain);
+    binOscR.connect(binPanR).connect(binGainR).connect(toneGain);
     binOscL.start(); binOscR.start();
     // Harmonics: a quiet octave-up sine, center-panned (not split L/R) so it
     // never introduces a second, unwanted beat frequency of its own — it
     // just sits behind the two ears doing the actual binaural work.
     binHarmOsc = audio.createOscillator(); binHarmOsc.type = 'sine';
     binHarmGain = audio.createGain(); binHarmGain.gain.value = 0;
-    binHarmOsc.connect(binHarmGain).connect(masterGain);
+    binHarmOsc.connect(binHarmGain).connect(toneGain);
     binHarmOsc.start();
 
     // ---- isochronic: one carrier, gated on/off by a square-wave LFO
@@ -741,7 +820,7 @@
     isoModAmpGain = audio.createGain(); isoModAmpGain.gain.value = 0.5;
     isoModOsc.connect(isoModSmoother).connect(isoModAmpGain).connect(isoEnvGain.gain);
     isoModeGain = audio.createGain(); isoModeGain.gain.value = 0;
-    isoCarrierOsc.connect(isoEnvGain).connect(isoModeGain).connect(masterGain);
+    isoCarrierOsc.connect(isoEnvGain).connect(isoModeGain).connect(toneGain);
     isoCarrierOsc.start(); isoModOsc.start();
     // Harmonics: octave-up sine feeding into the same envelope gain, so it
     // pulses together with the fundamental rather than droning underneath it.
@@ -762,8 +841,35 @@
     triadOscRoot.connect(triadSumGain);
     triadOscLow.connect(triadSumGain);
     triadOscHigh.connect(triadSumGain);
-    triadSumGain.connect(triadModeGain).connect(masterGain);
+    triadSumGain.connect(triadModeGain).connect(toneGain);
     triadOscRoot.start(); triadOscLow.start(); triadOscHigh.start();
+
+    // One node into the existing chain. Through masterGain it reaches the
+    // compressor (so the drums duck the tone), the analyser (so the orb
+    // draws them), the recorder (which taps the compressor), and the
+    // play/pause fade — all without any of those needing to know about it.
+    drumGain = audio.createGain();
+    drumGain.gain.value = 0;
+    drumGain.connect(masterGain);
+    applyDrumLevel(true);
+
+    // The kick tap. The lowpass is the whole trick — it is what makes this
+    // follow the kick and ignore hats and most snares. fftSize 256 is
+    // plenty for a signal with nothing above 120Hz left in it.
+    kickFilter = audio.createBiquadFilter();
+    kickFilter.type = 'lowpass';
+    kickFilter.frequency.value = 120;
+    kickFilter.Q.value = 0.7;
+    kickAnalyser = audio.createAnalyser();
+    kickAnalyser.fftSize = 256;
+    kickBuf = new Float32Array(kickAnalyser.fftSize);
+    drumGain.connect(kickFilter).connect(kickAnalyser);
+    // An analyser with nothing downstream is not reliably pulled by the
+    // rendering graph, so give it a silent path to the destination. The
+    // gain is 0 — this adds nothing audible, it just keeps the tap alive.
+    const kickSink = audio.createGain();
+    kickSink.gain.value = 0;
+    kickAnalyser.connect(kickSink).connect(audio.destination);
 
     applyFrequencies();
     selectMode(currentMode, true);
@@ -849,6 +955,164 @@
     binHarmGain.gain.setTargetAtTime(currentMode === 'binaural' ? amt : 0, audio.currentTime, 0.1);
     isoHarmGain.gain.setTargetAtTime(amt, audio.currentTime, 0.1);
   }
+
+  function applyToneLevel(instant) {
+    if (!toneGain) return;
+    const v = +toneLevel.value / 100;
+    if (instant) toneGain.gain.value = v;
+    else toneGain.gain.setTargetAtTime(v, audio.currentTime, 0.05);
+  }
+
+  // Reads the kick band once per frame and shapes it into a 0..1 envelope.
+  // Normalizing against a slowly-tracked peak means the duck keeps its
+  // depth when you pull the drums down — otherwise lowering the drum fader
+  // would quietly turn the sidechain off as well, which is not what a
+  // sidechain is supposed to do.
+  function updateKickEnv() {
+    let norm = 0;
+    if (kickAnalyser && drumBuffer && drumsPlaying && !drumMuted) {
+      kickAnalyser.getFloatTimeDomainData(kickBuf);
+      let sum = 0;
+      for (let i = 0; i < kickBuf.length; i++) sum += kickBuf[i] * kickBuf[i];
+      const rms = Math.sqrt(sum / kickBuf.length);
+      if (rms > kickPeak) kickPeak = rms;
+      else kickPeak = Math.max(1e-4, kickPeak * KICK_PEAK_DECAY);
+      norm = Math.min(1, rms / kickPeak);
+    } else {
+      kickPeak = Math.max(1e-4, kickPeak * KICK_PEAK_DECAY);
+    }
+    // snap down on a hit, ease back between them
+    kickEnv += (norm - kickEnv) * (norm > kickEnv ? KICK_ATTACK : KICK_RELEASE);
+    if (kickEnv < 1e-4) kickEnv = 0;
+    if (toneDuck) {
+      const target = 1 - DUCK_TONE_MAX * duckAmount() * kickEnv;
+      toneDuck.gain.setTargetAtTime(target, audio.currentTime, 0.02);
+    }
+  }
+  function duckAmount() { return +duckDepth.value / 100; }
+
+  function applyDrumLevel(instant) {
+    if (!drumGain) return;
+    const v = (drumMuted || !drumBuffer) ? 0 : (+drumLevel.value / 100);
+    if (instant) drumGain.gain.value = v;
+    else drumGain.gain.setTargetAtTime(v, audio.currentTime, 0.05);
+  }
+
+  // A short taper at both ends, for loops that weren't cut cleanly on the
+  // beat. AudioBufferSourceNode looping is sample-accurate, so a properly
+  // trimmed loop needs none of this — which is why it is off by default and
+  // works off a copy, leaving the decoded original untouched so the toggle
+  // is reversible without decoding again.
+  function buildDrumBuffer() {
+    if (!drumBufferRaw) { drumBuffer = null; return; }
+    if (!drumSeamFade) { drumBuffer = drumBufferRaw; return; }
+    const n = drumBufferRaw.length, ch = drumBufferRaw.numberOfChannels;
+    const ramp = Math.min(Math.floor(drumBufferRaw.sampleRate * DRUM_SEAM_MS / 1000), Math.floor(n / 2));
+    const out = audio.createBuffer(ch, n, drumBufferRaw.sampleRate);
+    for (let c = 0; c < ch; c++) {
+      const srcData = drumBufferRaw.getChannelData(c);
+      const dst = out.getChannelData(c);
+      dst.set(srcData);
+      for (let i = 0; i < ramp; i++) {
+        const g = i / ramp;
+        dst[i] *= g;
+        dst[n - 1 - i] *= g;
+      }
+    }
+    drumBuffer = out;
+  }
+
+  function stopDrums() {
+    if (drumSource) {
+      try { drumSource.stop(); } catch (e) { /* already stopped */ }
+      drumSource.disconnect();
+      drumSource = null;
+    }
+    drumsPlaying = false;
+  }
+
+  // Always from the top: a take that opens mid-bar is a take you re-shoot.
+  function startDrums() {
+    if (!audio || !drumBuffer || !drumGain) return;
+    stopDrums();
+    drumSource = audio.createBufferSource();
+    drumSource.buffer = drumBuffer;
+    drumSource.loop = true;
+    drumSource.connect(drumGain);
+    drumSource.start(0);
+    drumsPlaying = true;
+  }
+
+  function syncDrumUi() {
+    const has = !!drumBuffer;
+    drumMuteBtn.disabled = !has;
+    drumSeamBtn.disabled = !has;
+    drumLevel.disabled = !has;
+    drumName.textContent = has
+      ? drumFileName + ' · ' + drumBufferRaw.duration.toFixed(1) + 's loop'
+      : 'no loop loaded';
+  }
+
+  function adoptDrumBuffer(decoded) {
+    if (decoded.duration > DRUM_MAX_SECONDS) {
+      flash('LOOP TOO LONG — ' + Math.round(decoded.duration) + 'S, MAX ' + DRUM_MAX_SECONDS + 'S', 4000);
+      return;
+    }
+    drumBufferRaw = decoded;
+    buildDrumBuffer();
+    syncDrumUi();
+    applyDrumLevel(false);
+    // loading mid-session shouldn't mean hitting Play again to hear it
+    if (engineStarted && audio.state === 'running') startDrums();
+    flash('LOOP LOADED: ' + drumFileName.toUpperCase(), 2400);
+  }
+
+  function decodeDrumData(arrayBuffer) {
+    audio.decodeAudioData(arrayBuffer)
+      .then(adoptDrumBuffer)
+      .catch(() => flash('COULD NOT DECODE THAT FILE — TRY WAV OR MP3', 4000));
+  }
+
+  drumLoadBtn.addEventListener('click', () => drumFile.click());
+  drumFile.addEventListener('change', () => {
+    const f = drumFile.files && drumFile.files[0];
+    if (!f) return;
+    if (f.size > DRUM_MAX_BYTES) {
+      flash('FILE TOO BIG — ' + (f.size / 1048576).toFixed(0) + 'MB, MAX 25MB', 4000);
+      drumFile.value = '';
+      return;
+    }
+    drumFileName = f.name;
+    f.arrayBuffer().then((ab) => {
+      // the AudioContext only exists after Open Channel — hold the bytes
+      // until there is something to decode them with
+      if (audio) decodeDrumData(ab);
+      else { drumPending = ab; drumName.textContent = drumFileName + ' · decodes on Open Channel'; }
+    }).catch(() => flash('COULD NOT READ THAT FILE', 3000));
+    drumFile.value = ''; // so re-picking the same file fires change again
+  });
+  drumMuteBtn.addEventListener('click', () => {
+    drumMuted = !drumMuted;
+    drumMuteBtn.setAttribute('aria-pressed', String(drumMuted));
+    applyDrumLevel(false);
+  });
+  drumSeamBtn.addEventListener('click', () => {
+    drumSeamFade = !drumSeamFade;
+    drumSeamBtn.setAttribute('aria-pressed', String(drumSeamFade));
+    buildDrumBuffer();
+    if (drumsPlaying) startDrums(); // swap the buffer under the loop
+  });
+  drumLevel.addEventListener('input', () => {
+    drumLevelOut.textContent = drumLevel.value + '%';
+    applyDrumLevel(false);
+  });
+  toneLevel.addEventListener('input', () => {
+    toneLevelOut.textContent = toneLevel.value + '%';
+    applyToneLevel(false);
+  });
+  duckDepth.addEventListener('input', () => {
+    duckDepthOut.textContent = duckDepth.value + '%';
+  });
 
   // ---------------- sound tab wiring ----------------
   modeSel.addEventListener('change', () => selectMode(modeSel.value));
@@ -1112,6 +1376,15 @@
   // is the DIAMETER as a fraction of that gap — 0.70 leaves clear air on
   // both sides; push it past 1.0 and the figure reaches past the hands.
   const ORB_SPAN = 0.70;
+  // The figure is born tilted. Plotting a signal against a delayed copy of
+  // ITSELF gives both axes the same amplitude, and x = sin(t), y = sin(t+p)
+  // satisfies x^2 - 2xy·cos(p) + y^2 = sin^2(p) — equal x^2 and y^2 terms,
+  // so the ellipse lies on a 45 degree diagonal for every phase p. Rotating
+  // by the hand angle alone left that 45 degrees stacked on top, which is
+  // the lean you could see. Near the top of the carrier range the figure is
+  // round and has no axis to align, so the correction stops mattering there
+  // rather than becoming wrong.
+  const ORB_AXIS_TILT = Math.PI / 4;
   const ORB_SCALE_MIN = 0.06, ORB_SCALE_MAX = 0.45; // clamp, as fractions of the short side
   const ORB_EASE = 0.22; // hand tracking is jittery enough that raw values shiver
   let orbCx = null, orbCy = null, orbScalePx = null, orbAngle = 0;
@@ -1136,8 +1409,10 @@
       const dist = Math.hypot(b.x - a.x, b.y - a.y);
       tScale = Math.min(short * ORB_SCALE_MAX, Math.max(short * ORB_SCALE_MIN, dist * ORB_SPAN / 2));
       // left hand to right hand, always that way round, so the figure can't
-      // flip 180 degrees because the tracker swapped its array order
-      tAngle = Math.atan2(b.y - a.y, b.x - a.x);
+      // flip 180 degrees because the tracker swapped its array order; less
+      // the figure's own 45 degree tilt, so its LONG axis is what ends up
+      // pointing hand to hand — stretched between them, as if pulled
+      tAngle = Math.atan2(b.y - a.y, b.x - a.x) - ORB_AXIS_TILT;
     } else if (orbCx == null) {
       tx = w / 2; ty = h / 2; tScale = short * 0.20; tAngle = 0;
     } else {
@@ -1193,6 +1468,11 @@
     analyser.getFloatTimeDomainData(buf);
     const delay = orbDelaySamples();
     updateOrbGeometry(w, h);
+    // The duck is applied at draw time rather than written into orbScalePx,
+    // so it rides on top of the eased hand geometry and springs straight
+    // back instead of dragging the hand-tracked size around with it.
+    const duck = duckAmount() * kickEnv;
+    const drawScale = orbScalePx * (1 - DUCK_ORB_MAX * duck);
 
     const trail = trailPersist > 0.01 && !lowPowerMode;
     let ctx = vctx;
@@ -1218,13 +1498,15 @@
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.shadowColor = color;
-    setShadow(ctx, 8);
+    // size dips, glow flares — together they read as a punch rather than
+    // the orb simply getting quieter. Low Power zeroes this anyway.
+    setShadow(ctx, 8 + DUCK_GLOW_MAX * duck);
     // rotate the whole figure onto the hand axis, then trace it about its
     // own origin — so the shape leans with the hands instead of the drawing
     // being skewed, which is what plotting into a rotated basis would do
     ctx.translate(orbCx, orbCy);
     ctx.rotate(orbAngle);
-    traceLissajous(ctx, 0, 0, orbScalePx, buf, delay);
+    traceLissajous(ctx, 0, 0, drawScale, buf, delay);
     ctx.stroke();
     ctx.restore();
     if (trail) vctx.drawImage(trailCanvas, 0, 0);
@@ -1526,6 +1808,7 @@
 
   function mainLoop(now) {
     updateHandTargets();
+    updateKickEnv();
     renderLens();
     drawViz(now);
     if (isVideoRecording) compositeRecordFrame();
@@ -1561,8 +1844,10 @@
       resizeCanvas();
       requestAnimationFrame(mainLoop);
       engineStarted = true;
+      if (drumPending) { const ab = drumPending; drumPending = null; decodeDrumData(ab); }
     }
     await audio.resume();
+    startDrums();
     const now = audio.currentTime;
     masterGain.gain.cancelScheduledValues(now);
     masterGain.gain.setValueAtTime(masterGain.gain.value, now);
@@ -1573,6 +1858,7 @@
   async function pauseEngine() {
     if (audio) {
       const now = audio.currentTime;
+      stopDrums(); // Play restarts it from the top, so nothing to resume
       masterGain.gain.cancelScheduledValues(now);
       masterGain.gain.setValueAtTime(masterGain.gain.value, now);
       masterGain.gain.linearRampToValueAtTime(0, now + FADE_OUT_S);
@@ -1694,6 +1980,10 @@
       crimsonHue: crimsonHueSlider.value, duoShadowHue: duoShadowHueSlider.value,
       duoHighlightHue: duoHighlightHueSlider.value, overlayHue: overlayHueSlider.value, overlaySat: overlaySatSlider.value,
       trail: trailSlider.value,
+      // the loop itself can't live in localStorage, so only its settings
+      // travel with a preset; the file has to be re-picked each session
+      drumLevel: drumLevel.value, drumMuted: drumMuted, drumSeam: drumSeamFade,
+      toneLevel: toneLevel.value, duckDepth: duckDepth.value,
       masterVol: masterVol.value,
       aspect: aspectSel.value,
     };
@@ -1719,6 +2009,11 @@
     overlayHueSlider.value = s.overlayHue || 0; overlayHueSlider.dispatchEvent(new Event('input'));
     overlaySatSlider.value = s.overlaySat != null ? s.overlaySat : 100; overlaySatSlider.dispatchEvent(new Event('input'));
     trailSlider.value = s.trail != null ? s.trail : 45; trailSlider.dispatchEvent(new Event('input'));
+    drumLevel.value = s.drumLevel != null ? s.drumLevel : 60; drumLevel.dispatchEvent(new Event('input'));
+    toneLevel.value = s.toneLevel != null ? s.toneLevel : 100; toneLevel.dispatchEvent(new Event('input'));
+    duckDepth.value = s.duckDepth != null ? s.duckDepth : 50; duckDepth.dispatchEvent(new Event('input'));
+    if (!!s.drumMuted !== drumMuted) drumMuteBtn.click();
+    if (!!s.drumSeam !== drumSeamFade) drumSeamBtn.click();
     masterVol.value = s.masterVol; masterVol.dispatchEvent(new Event('input'));
     aspectSel.value = s.aspect; aspectSel.dispatchEvent(new Event('change'));
   }
