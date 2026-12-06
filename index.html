@@ -360,7 +360,7 @@
     <button id="fullscreenBtn" class="fs-btn" title="Fullscreen" aria-label="Toggle fullscreen">⛶</button>
     <div class="veil" id="veil">
       <div class="veil-title">Frequency Lab</div>
-      <p>Raise and lower each hand to play the <b>orb</b> — left hand and right hand each drive one control of whichever <b>technique</b> you pick. Move your hands <b>apart or together</b> to grow and shrink it. Load a <b>drum loop</b> from the Presets tab and it plays underneath, shaping the orb as it goes. <b>Headphones recommended</b> for Binaural Beats.</p>
+      <p>Raise and lower each hand to play the <b>orb</b> — left hand and right hand each drive one control of whichever <b>technique</b> you pick. Move your hands <b>apart or together</b> to grow and shrink it. Load a <b>drum loop</b> from the Presets tab and it plays underneath, shaping the orb as it goes. For a <b>Reese</b>: Triad Drone, Sawtooth, root low, right hand low. <b>Headphones recommended</b> for Binaural Beats.</p>
       <button class="power" id="beginBtn">⏻ &nbsp;Open Channel</button>
     </div>
   </div>
@@ -424,8 +424,8 @@
         <output id="triadRootOut">180 Hz</output>
       </label>
       <label class="control">Spread
-        <input type="range" id="triadSpread" min="0.5" max="19" step="0.1" value="4" aria-label="Triad spread in semitones">
-        <output id="triadSpreadOut">4 st</output>
+        <input type="range" id="triadSpread" min="0.02" max="19" step="0.01" value="4" aria-label="Triad spread in semitones">
+        <output id="triadSpreadOut">4.0 st</output>
       </label>
     </div>
 
@@ -433,6 +433,7 @@
       <select id="voiceSel" aria-label="Oscillator tone color">
         <option value="sine" selected>Sine (Smooth)</option>
         <option value="triangle">Triangle (Soft)</option>
+        <option value="sawtooth">Sawtooth (Reese — not for Binaural)</option>
       </select>
     </label>
     <label class="control full-row">Harmonics
@@ -882,7 +883,7 @@
     let label = '—';
     if (currentMode === 'binaural') label = binBeat.value + ' Hz beat';
     else if (currentMode === 'isochronic') label = isoPulse.value + ' Hz pulse';
-    else if (currentMode === 'triad') label = (+triadSpread.value).toFixed(1) + ' st spread';
+    else if (currentMode === 'triad') label = fmtSpread(+triadSpread.value) + ' spread';
     freqOut.textContent = label;
   }
 
@@ -1125,7 +1126,7 @@
   isoCarrier.addEventListener('input', () => { isoCarrierOut.textContent = isoCarrier.value + ' Hz'; applyFrequencies(); });
   isoPulse.addEventListener('input', () => { isoPulseOut.textContent = isoPulse.value + ' Hz'; applyFrequencies(); });
   triadRoot.addEventListener('input', () => { triadRootOut.textContent = Math.round(+triadRoot.value) + ' Hz'; applyFrequencies(); });
-  triadSpread.addEventListener('input', () => { triadSpreadOut.textContent = (+triadSpread.value).toFixed(1) + ' st'; applyFrequencies(); });
+  triadSpread.addEventListener('input', () => { triadSpreadOut.textContent = fmtSpread(+triadSpread.value); applyFrequencies(); });
   voiceSel.addEventListener('change', applyToneColor);
   harmonicsSlider.addEventListener('input', () => { harmonicsOut.textContent = harmonicsSlider.value + '%'; applyHarmonics(); });
 
@@ -1213,6 +1214,15 @@
   // maps a normalized 0..1 height to a frequency range on a log scale, since
   // pitch/rate perception is logarithmic — matches how the original
   // instrument mapped hand height to pitch
+  // Detune is read as a beat rate, and a beat rate is small and crowded at
+  // the bottom of this range: 2 cents beats at 0.14Hz on a 60Hz root, 50
+  // cents at 3.5Hz. Showing "0.0 st" for the entire Reese range would make
+  // the control look broken, so sub-semitone values are reported in cents.
+  const SPREAD_MIN = 0.02, SPREAD_MAX = 19;
+  function fmtSpread(st) {
+    return st < 1 ? (Math.round(st * 100) + ' ct') : (st.toFixed(1) + ' st');
+  }
+
   function logMap(norm, min, max) {
     const t = Math.min(1, Math.max(0, norm));
     return min * Math.pow(max / min, t);
@@ -1292,10 +1302,17 @@
     } else if (currentMode === 'triad') {
       if (leftHandY != null) setSliderLive(triadRoot, triadRootOut, logMap(leftHandY, 40, 500), ' Hz');
       if (rightHandY != null) {
-        // linear, not log — semitones are already a perceptually-even unit
-        const spread = 0.5 + Math.min(1, Math.max(0, rightHandY)) * 18.5;
+        // Log, not linear — reversing the earlier call deliberately. That one
+        // reasoned that semitones are already a perceptually-even unit, which
+        // is true of musical intervals and false of detune: what the ear
+        // follows here is the beat rate, and that goes with the frequency
+        // ratio. Linear over 0.02-19 would bury every Reese detune in the
+        // bottom 2% of hand travel. The cost is that fifths and octaves now
+        // live in the top ~15% — they are settings you park on from a preset,
+        // where the detune is the thing you actually play.
+        const spread = logMap(rightHandY, SPREAD_MIN, SPREAD_MAX);
         triadSpread.value = spread;
-        triadSpreadOut.textContent = spread.toFixed(1) + ' st';
+        triadSpreadOut.textContent = fmtSpread(spread);
       }
       if (leftHandY != null || rightHandY != null) applyFrequencies();
     }
@@ -1543,7 +1560,7 @@
   const MATCH_BLUE = '#9fd0ff';
   const MATCH_RADIUS = 0.08; // normalized joint distance at which closeness hits 0
   const MATCH_ON = 0.92, MATCH_OFF = 0.78; // hysteresis so the label doesn't flicker right at the edge
-  const CARRIER_SPAN = 500 - 40, BEAT_SPAN = 45 - 1, TRIAD_SPREAD_SPAN = 19 - 0.5;
+  const CARRIER_SPAN = 500 - 40, BEAT_SPAN = 45 - 1, TRIAD_SPREAD_SPAN = SPREAD_MAX - SPREAD_MIN;
   let guidanceLastTick = 0, matchCloseness = 0, matchedPreset = null;
 
   function hexToRgb(hex) {
